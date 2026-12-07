@@ -37,7 +37,6 @@ Três abordagens são comparadas:
 
 Regras seguidas no código:
 
-- **Transformação logarítmica:** os atributos têm caudas muito longas, então todos passam por `sign(x) * log(1 + |x|)`. A transformação é feita elemento a elemento e não estima nenhum parâmetro, portanto não causa vazamento. A decisão foi tomada olhando apenas a assimetria do Lote 1.
 - **Pré-processamento isolado:** normalização (escore-z), remoção de atributos constantes e seleção por correlação (corte 0,95) são ajustadas apenas com o treinamento de cada iteração e somente aplicadas ao teste (`ajustarPreProcessamento()` / `aplicarPreProcessamento()`).
 - **Classes ausentes:** os Lotes 3, 4 e 5 não têm Tolueno; os rótulos de treinamento passam por `droplevels()` para o `caret` aceitar o treino na Janela Deslizante.
 - **Tuning sem vazamento:** a validação cruzada para estimar hiperparâmetros é feita estritamente dentro do conjunto de treinamento da iteração.
@@ -60,7 +59,7 @@ Antes da modelagem, o script mede o deslocamento das distribuições entre os lo
 
 ### Experimentos complementares
 
-Com o LDA, o pipeline proposto é comparado a variações que alteram um único item: sem log, sem seleção por correlação, corte 0,99, PCA, up-sampling das classes minoritárias e remoção de outliers (regra 1,5 IQR). É uma análise retrospectiva. O pipeline final foi fixado antes dela, porque escolhê-lo pelo resultado nos lotes de teste seria vazamento.
+Com o LDA, o pipeline proposto é comparado a variações que alteram um único item: sem seleção por correlação, corte 0,99, PCA, up-sampling das classes minoritárias e remoção de outliers (regra 1,5 IQR). É uma análise retrospectiva. O pipeline final foi fixado antes dela, porque escolhê-lo pelo resultado nos lotes de teste seria vazamento.
 
 ## Estrutura do repositório
 
@@ -113,7 +112,6 @@ Dataset/batch10.dat
 |---|---|
 | `figuras/distribuicao_classes_lote.png` | Distribuição das classes em cada lote |
 | `figuras/amostras_por_lote.png` | Tamanho e composição de cada lote |
-| `figuras/transformacao_log.png` | Atributo V1 do Lote 1 na escala original e logarítmica |
 | `figuras/boxplot_v1_lotes.png` | Boxplot do atributo V1 por lote e classe |
 | `figuras/densidade_acetona.png` | Densidade dos atributos DR da Acetona nos Lotes 1, 5 e 10 |
 | `figuras/deslocamento_medias.png` | Deslocamento padronizado das médias de cada classe em relação ao Lote 1 |

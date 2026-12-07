@@ -168,52 +168,13 @@ write.csv(estatisticas, "resultados/estatisticas_descritivas.csv",
 rm(estatisticas, atributo, lote, x)
 
 ################################################################################
-# 2.3 ASSIMETRIA E TRANSFORMAÇÃO LOGARÍTMICA
-
-# Os atributos têm caudas muito longas (valores de -2e4 a 6e5), o que distorce
-# a média e o desvio padrão usados no escore-z. A transformação logarítmica com
-# sinal, sign(x) * log(1 + |x|), comprime a cauda e preserva o sinal dos
-# atributos negativos (EMAd)
-transformacaoLog = function(x) sign(x) * log1p(abs(x))
-
-# Coeficiente de assimetria (skewness)
-assimetria = function(x) mean((x - mean(x))^3) / sd(x)^3
-
-# A decisão é tomada olhando apenas o Lote 1, que é o primeiro treinamento
-dadosLote1 = dados[dados$Lote == 1, atributos]
-
-# Assimetria absoluta dos 128 atributos antes e depois da transformação
-summary(abs(sapply(dadosLote1, assimetria)))
-summary(abs(sapply(transformacaoLog(dadosLote1), assimetria)))
-
-# Histograma de um atributo nas duas escalas
-dfHistograma = rbind(data.frame(Escala = "Original", Valor = dadosLote1$V1),
-                     data.frame(Escala = "Logarítmica",
-                                Valor = transformacaoLog(dadosLote1$V1)))
-
-ggplot(dfHistograma, aes(x = Valor)) +
-  geom_histogram(bins = 40, fill = "steelblue", color = "white") +
-  facet_wrap(~ Escala, scales = "free") +
-  ggtitle("Atributo V1 no Lote 1: escala original x logarítmica")
-ggsave("figuras/transformacao_log.png", width = 9, height = 4)
-
-# A transformação é aplicada elemento a elemento e não possui parâmetros
-# estimados a partir dos dados, portanto pode ser aplicada a todos os lotes sem
-# vazamento de dados. A cópia original é mantida para os experimentos
-# complementares (Seção 6)
-dadosBrutos = dados
-dados[, atributos] = transformacaoLog(dados[, atributos])
-
-rm(dadosLote1, dfHistograma)
-
-################################################################################
-# 2.4 DESLOCAMENTO DAS DISTRIBUIÇÕES AO LONGO DOS LOTES
+# 2.3 DESLOCAMENTO DAS DISTRIBUIÇÕES AO LONGO DOS LOTES
 
 # ---- Boxplot de um atributo por lote, separado por classe ----
 ggplot(dados, aes(x = factor(Lote), y = V1, fill = Classe)) +
   geom_boxplot(outlier.size = 0.5, show.legend = FALSE) +
   facet_wrap(~ Classe, nrow = 2) +
-  xlab("Lote") + ylab("V1 (escala log)") +
+  xlab("Lote") + ylab("V1") +
   ggtitle("Atributo V1 (sensor 1, DR) por lote e classe")
 ggsave("figuras/boxplot_v1_lotes.png", width = 10, height = 5.5)
 
@@ -270,7 +231,7 @@ rm(dfDensidade, atributo, selecao, classe, referencia, mediaReferencia,
    dpReferencia, validos, lote, amostras, d)
 
 ################################################################################
-# 2.5 OUTLIERS POR LOTE
+# 2.4 OUTLIERS POR LOTE
 
 # Limites de Tukey: [Q1 - 1.5 IQR, Q3 + 1.5 IQR]
 limitesOutlier = function(x) {
@@ -316,7 +277,7 @@ write.csv(outliers, "resultados/outliers_lote.csv", row.names = FALSE)
 rm(limitesLote1, lote, X, limitesProprios, foraProprio, foraLote1)
 
 ################################################################################
-# 2.6 CORRELAÇÃO ENTRE OS ATRIBUTOS
+# 2.5 CORRELAÇÃO ENTRE OS ATRIBUTOS
 
 # Atributos sem variância geram correlação indefinida, então são descartados
 semVariancia = function(X) names(X)[apply(X, 2, sd) == 0]
@@ -372,7 +333,7 @@ rm(dadosCorrelacao, atributosDR, correlacaoLotes, graficoCorrelacao,
    graficoCorrelacaoDR)
 
 ################################################################################
-# 2.7 PROJEÇÃO PCA AJUSTADA NO LOTE 1
+# 2.6 PROJEÇÃO PCA AJUSTADA NO LOTE 1
 
 # Os autovetores são estimados apenas no Lote 1 e os demais lotes são somente
 # projetados neles: assim o gráfico mostra como os dados futuros se afastam da
@@ -415,7 +376,7 @@ ggsave("figuras/pca_trajetoria_centroides.png", width = 8, height = 6)
 rm(dadosLote1, atributosVariaveis, pca, projecao, centroides)
 
 ################################################################################
-# 2.8 PODER DE DISCRIMINAÇÃO DOS ATRIBUTOS AO LONGO DO TEMPO
+# 2.7 PODER DE DISCRIMINAÇÃO DOS ATRIBUTOS AO LONGO DO TEMPO
 
 # eta² = soma de quadrados entre classes / soma de quadrados total. É a fração
 # da variância do atributo explicada pela classe (0 a 1) e, diferente da
@@ -820,8 +781,7 @@ rm(dadosTreinamento, rotulosTreinamento, dadosTeste, rotulosTeste,
 # Variações do pré-processamento avaliadas com o LDA, que é rápido e não possui
 # hiperparâmetros (por isso method = "none"). Cada variação altera um único
 # item do pipeline proposto:
-#   Proposta            : log + escore-z + correlação (corte 0.95)
-#   Sem log             : dados na escala original
+#   Proposta            : escore-z + correlação (corte 0.95)
 #   Sem correlacao      : mantém todos os atributos
 #   Corte 0.99          : seleção por correlação menos agressiva
 #   PCA                 : PCA com 95% da variância no lugar da correlação
@@ -831,10 +791,10 @@ rm(dadosTreinamento, rotulosTreinamento, dadosTeste, rotulosTeste,
 #
 # IMPORTANTE: esta seção é uma análise retrospectiva. Escolher o pipeline final
 # pelo melhor resultado aqui seria usar os lotes de teste para tomar decisões
-# (vazamento de dados); por isso o pipeline proposto foi fixado antes, com base
-# apenas no Lote 1 (Seção 2.3) e no corte padrão de 0.95
+# (vazamento de dados); por isso o pipeline proposto foi fixado antes, com o
+# corte padrão de 0.95
 
-configuracoes = c("Proposta", "Sem log", "Sem correlacao", "Corte 0.99", "PCA",
+configuracoes = c("Proposta", "Sem correlacao", "Corte 0.99", "PCA",
                   "Up-sampling", "Remocao de outliers")
 
 # Lotes de treinamento (do lote Inicio ao lote Fim) de cada iteração
@@ -854,8 +814,7 @@ resultado.complementar = data.frame(Configuracao=character(),
 tic("Experimentos complementares")
 
 for (configuracao in configuracoes) {
-  # Escala original apenas na configuração "Sem log"
-  if (configuracao == "Sem log") base = dadosBrutos else base = dados
+  base = dados
 
   for (i in 1:nrow(iteracoes)) {
     treinamento = base$Lote >= iteracoes$Inicio[i] & base$Lote <= iteracoes$Fim[i]
@@ -912,7 +871,7 @@ subset(resultado.complementar, Configuracao == "Remocao de outliers",
 
 rm(base, i, treinamento, teste, dadosTreinamento, rotulosTreinamento,
    dadosTeste, rotulosTeste, outlier_linhas, parametrosPreProcessamento,
-   paramsComplementar, lda.modelo, aval, configuracao, iteracoes, dadosBrutos)
+   paramsComplementar, lda.modelo, aval, configuracao, iteracoes)
 
 ################################################################################
 # 7. RESULTADOS                                                                #
