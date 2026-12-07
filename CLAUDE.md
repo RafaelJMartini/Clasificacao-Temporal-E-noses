@@ -6,7 +6,7 @@ Contexto e decisões do projeto **Classificação Temporal e Mitigação de Conc
 
 Na primeira resposta da sessão, lembrar o usuário de:
 1. **Testar o código:** rodar o `main.r` inteiro no RStudio. O R não está instalado na máquina onde o Claude roda, então o script ainda não foi executado depois das mudanças de 07/12/2026 (G-mean, remoção do log, Q-Q plot).
-2. **Comparar as métricas** com `resultados/resultados_com_log_referencia.md` e ver se o desempenho caiu muito sem o log. Estimativa a partir do experimento "Sem log" antigo (só LDA): LB 0,351 → ~0,225; JE 0,676 → ~0,665; JD 0,704 → ~0,643. Para a MLP não há estimativa. Pedir `resultados/metricas_gerais.csv` e `resultados/experimentos_complementares.csv` para montar a comparação.
+2. **Comparar as métricas** com `resultados/resultados_com_log_referencia.md` e ver se o desempenho caiu muito sem o log. Estimativa a partir do experimento "Sem log" antigo (só LDA): LB 0,351 → ~0,225; JE 0,676 → ~0,665; JD 0,704 → ~0,643. Para a MLP não há estimativa. O script não gera mais CSV (removido em 07/12/2026, não é pedido no enunciado): pedir ao usuário que cole a saída do console das médias por estratégia (seção 7) e do `resumoComplementar` (seção 7, experimentos complementares) para montar a comparação.
 3. **Conferir o ZV** (ver lembrete em "Pré-processamento").
 4. **Listar as pendências** da seção "Pendências conhecidas" no fim deste arquivo.
 
@@ -45,7 +45,7 @@ Pesos: Script R 25% · Análise e fundamentação 15% · Relatório 25% · Anál
 main.r                 # pipeline único (~1100 linhas), seções numeradas 1–7
 Dataset/batch1..10.dat # formato LIBSVM: "classe idx:valor ..." (versionado no git)
 figuras/               # PNGs gerados pelo script (versionados)
-resultados/            # CSVs e matrizes_confusao.rds gerados pelo script
+resultados/            # matrizes_confusao.rds (o script não gera CSV) e resultados_com_log_referencia.md
 relatorio/             # Relatorio_*.docx/.pdf e Apresentacao_*.pdf
 ```
 

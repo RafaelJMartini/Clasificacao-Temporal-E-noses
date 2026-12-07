@@ -68,7 +68,7 @@ Com o LDA, o pipeline proposto é comparado a variações que alteram um único 
 ├── main.r                 # Pipeline completo (carga, preparação, experimentos e resultados)
 ├── Dataset/               # Arquivos batch1.dat ... batch10.dat (não versionada)
 ├── figuras/               # Gráficos gerados pelo script
-├── resultados/            # Tabelas e objetos gerados pelo script
+├── resultados/            # Matrizes de confusão (.rds) geradas pelo script
 └── README.md
 ```
 
@@ -124,13 +124,6 @@ Dataset/batch10.dat
 | `figuras/discriminacao_atributos.png` | Mapa de calor do eta² de cada atributo por lote |
 | `figuras/discriminacao_lotes.png` | Eta² mediano por lote |
 | `figuras/qq_lote1.png` | Gráfico Q-Q do atributo DR de quatro sensores no Lote 1, por classe |
-| `resultados/descricao_atributos.csv` | Sensor e característica de cada atributo |
-| `resultados/distribuicao_classes_lote.csv` | Amostras por classe em cada lote |
-| `resultados/estatisticas_descritivas.csv` | Média, mediana, DP, mínimo e máximo (Lotes 1, 5 e 10) |
-| `resultados/deslocamento_medias.csv` | Deslocamento das médias por classe e lote |
-| `resultados/outliers_lote.csv` | % de amostras com outlier por lote |
-| `resultados/correlacao_lotes.csv` | Pares com \|r\| > 0,95 e atributos removidos por lote |
-| `resultados/discriminacao_atributos.csv` | Eta² de cada atributo por lote |
 
 **Experimentos e resultados**
 
@@ -144,15 +137,6 @@ Dataset/batch10.dat
 | `figuras/matrizes_confusao_lda.png` / `_mlp.png` | Matrizes de confusão (Lote 2 x Lote 10) em % da classe real |
 | `figuras/tempo_treinamento.png` | Tempo de treinamento por iteração |
 | `figuras/experimentos_complementares.png` | F1 Macro médio das variações do pré-processamento (LDA) |
-| `resultados/metricas_gerais.csv` | Acurácia, F1 Macro, G-mean, tempo e memória de todas as iterações |
-| `resultados/metricas_por_classe.csv` | F1 por classe em cada iteração |
-| `resultados/distribuicao_treino_teste.csv` | Amostras por classe nos conjuntos de treino e teste (formato longo) |
-| `resultados/tabela_treino_teste.csv` | A mesma contagem, com uma coluna por classe (tabela da Seção 8) |
-| `resultados/hiperparametros_mlp.csv` | `size` e `decay` escolhidos pela validação cruzada interna |
-| `resultados/revocacao_lote2_lote10.csv` | Revocação de cada classe no Lote 2 e no Lote 10 |
-| `resultados/confusoes_lote10.csv` | Pares de gases mais confundidos no Lote 10 |
-| `resultados/custo_computacional.csv` | Tempo total, memória máxima, F1 Macro e G-mean médios por estratégia |
-| `resultados/experimentos_complementares.csv` | Resultados das variações do pré-processamento |
 | `resultados/matrizes_confusao.rds` | Lista com as matrizes de confusão (`readRDS()` para carregar) |
 
 ## Referência

@@ -97,8 +97,6 @@ descricaoAtributos = data.frame(Atributo = atributos,
                                 Caracteristica = rep(nomesCaracteristicas, 16),
                                 Tipo = "Numérico contínuo")
 head(descricaoAtributos, 8)
-write.csv(descricaoAtributos, "resultados/descricao_atributos.csv",
-          row.names = FALSE)
 
 # Verificação (apenas as primeiras colunas, são 130 no total)
 str(dados[, c("Classe", "Lote", atributos[1:8])])
@@ -118,9 +116,6 @@ tabelaDistribuicao
 
 # Percentual de amostras por classe em cada lote
 round(prop.table(tabelaDistribuicao, margin = 1) * 100, 1)
-
-write.csv(as.data.frame.matrix(tabelaDistribuicao),
-          "resultados/distribuicao_classes_lote.csv")
 
 # Gráfico de barras: classes por lote
 dfDistribuicao = as.data.frame(tabelaDistribuicao)
@@ -162,8 +157,6 @@ for (atributo in atributosAnalise) {
 }
 
 estatisticas
-write.csv(estatisticas, "resultados/estatisticas_descritivas.csv",
-          row.names = FALSE)
 
 rm(estatisticas, atributo, lote, x)
 
@@ -225,8 +218,6 @@ ggplot(deslocamento, aes(x = Lote, y = Deslocamento, color = Classe)) +
   ggtitle("Deslocamento das médias de cada classe em relação ao Lote 1")
 ggsave("figuras/deslocamento_medias.png", width = 8, height = 4.5)
 
-write.csv(deslocamento, "resultados/deslocamento_medias.csv", row.names = FALSE)
-
 rm(dfDensidade, atributo, selecao, classe, referencia, mediaReferencia,
    dpReferencia, validos, lote, amostras, d)
 
@@ -271,8 +262,6 @@ ggplot(outliers, aes(x = factor(Lote), y = Percentual, fill = Referencia)) +
   xlab("Lote") + ylab("% de amostras com algum outlier") + ylim(0, 100) +
   ggtitle("Outliers por lote (regra de 1.5 IQR)")
 ggsave("figuras/outliers_lote.png", width = 8, height = 4.5)
-
-write.csv(outliers, "resultados/outliers_lote.csv", row.names = FALSE)
 
 rm(limitesLote1, lote, X, limitesProprios, foraProprio, foraLote1)
 
@@ -326,8 +315,6 @@ correlacaoLotes = data.frame(Lote = 1:10,
                            cutoff = 0.95))
   }))
 correlacaoLotes
-
-write.csv(correlacaoLotes, "resultados/correlacao_lotes.csv", row.names = FALSE)
 
 rm(dadosCorrelacao, atributosDR, correlacaoLotes, graficoCorrelacao,
    graficoCorrelacaoDR)
@@ -426,9 +413,6 @@ ggplot(resumoDiscriminacao, aes(x = Lote, y = Eta2, color = Grupo)) +
   scale_x_continuous(breaks = 1:10) +
   ggtitle("Poder de discriminação dos atributos ao longo dos lotes")
 ggsave("figuras/discriminacao_lotes.png", width = 8, height = 4.5)
-
-write.csv(discriminacao, "resultados/discriminacao_atributos.csv",
-          row.names = FALSE)
 
 rm(lote, X, y, top10Lote1, resumoDiscriminacao)
 
@@ -924,14 +908,7 @@ aggregate(cbind(Acuracia, F1Macro, GMean) ~ Estrategia + Classificador,
 # Hiperparâmetros da MLP escolhidos em cada iteração
 hiperparametros
 
-# Salva os resultados para a geração de tabelas do relatório
-write.csv(resultado, "resultados/metricas_gerais.csv", row.names = FALSE)
-write.csv(resultado.classes, "resultados/metricas_por_classe.csv",
-          row.names = FALSE)
-write.csv(distribuicao, "resultados/distribuicao_treino_teste.csv",
-          row.names = FALSE)
-write.csv(hiperparametros, "resultados/hiperparametros_mlp.csv",
-          row.names = FALSE)
+# Salva as matrizes de confusão
 saveRDS(matrizes, "resultados/matrizes_confusao.rds")
 
 ################################################################################
@@ -1043,9 +1020,6 @@ confusoes = subset(dfMatrizes, Lote == "Lote 10" & Reference != Prediction &
 confusoes = confusoes[order(-confusoes$Percentual), ]
 head(confusoes, 15)
 
-write.csv(revocacao, "resultados/revocacao_lote2_lote10.csv", row.names = FALSE)
-write.csv(confusoes, "resultados/confusoes_lote10.csv", row.names = FALSE)
-
 # Matrizes da MLP com Janela Expandida no console
 matrizes[["Expandida_MLP_2"]]
 matrizes[["Expandida_MLP_10"]]
@@ -1076,8 +1050,6 @@ custo = do.call(data.frame, custo)
 custo[, c("Estrategia", "Classificador", "TempoTreino", "MemoriaTreinoMB.Max",
           "F1Macro.Media", "GMean.Media")]
 
-write.csv(custo, "resultados/custo_computacional.csv", row.names = FALSE)
-
 ################################################################################
 # 7.6. TABELAS DE TREINAMENTO E TESTE DO FORWARD CHAINING
 
@@ -1093,9 +1065,6 @@ for (estrategia in estrategias) {
   cat("\n", estrategia, "\n")
   print(subset(tabelaTreinoTeste, Estrategia == estrategia, select = -Estrategia))
 }
-
-write.csv(tabelaTreinoTeste, "resultados/tabela_treino_teste.csv",
-          row.names = FALSE)
 
 rm(estrategia)
 
@@ -1121,5 +1090,3 @@ ggplot(resumoComplementar, aes(x = Configuracao, y = F1Macro,
   ggtitle("Variações do pré-processamento (LDA)")
 ggsave("figuras/experimentos_complementares.png", width = 9, height = 5)
 
-write.csv(resultado.complementar, "resultados/experimentos_complementares.csv",
-          row.names = FALSE)
