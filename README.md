@@ -55,7 +55,7 @@ Acurácia, F1-Score Macro e G-mean multiclasse (média geométrica da revocaçã
 
 ### Análise exploratória do drift
 
-Antes da modelagem, o script mede o deslocamento das distribuições entre os lotes: estatísticas descritivas (Lotes 1, 5 e 10), boxplots e densidades por lote, deslocamento padronizado das médias de cada classe em relação ao Lote 1, outliers por lote (limites do próprio lote x limites do Lote 1), correlação entre atributos, PCA ajustada no Lote 1 com todos os lotes projetados e poder de discriminação (eta²) de cada atributo por lote.
+Antes da modelagem, o script mede o deslocamento das distribuições entre os lotes: estatísticas descritivas (Lotes 1, 5 e 10), boxplots e densidades por lote, deslocamento padronizado das médias de cada classe em relação ao Lote 1, outliers por lote (limites do próprio lote x limites do Lote 1), correlação entre atributos, PCA ajustada no Lote 1 com todos os lotes projetados, poder de discriminação (eta²) de cada atributo por lote e gráficos Q-Q do Lote 1 para avaliar a normalidade suposta pelo LDA.
 
 ### Experimentos complementares
 
@@ -123,6 +123,7 @@ Dataset/batch10.dat
 | `figuras/pca_trajetoria_centroides.png` | Trajetória dos centróides de cada classe ao longo dos lotes |
 | `figuras/discriminacao_atributos.png` | Mapa de calor do eta² de cada atributo por lote |
 | `figuras/discriminacao_lotes.png` | Eta² mediano por lote |
+| `figuras/qq_lote1.png` | Gráfico Q-Q do atributo DR de quatro sensores no Lote 1, por classe |
 | `resultados/descricao_atributos.csv` | Sensor e característica de cada atributo |
 | `resultados/distribuicao_classes_lote.csv` | Amostras por classe em cada lote |
 | `resultados/estatisticas_descritivas.csv` | Média, mediana, DP, mínimo e máximo (Lotes 1, 5 e 10) |

@@ -433,6 +433,32 @@ write.csv(discriminacao, "resultados/discriminacao_atributos.csv",
 rm(lote, X, y, top10Lote1, resumoDiscriminacao)
 
 ################################################################################
+# 2.8 ANÁLISE DA NORMALIDADE (LOTE 1)
+
+# O LDA supõe que cada classe segue uma distribuição normal. O gráfico Q-Q
+# compara os quantis observados com os de uma normal: se os pontos seguem a
+# linha, a aproximação é boa; se se afastam nas pontas, a distribuição tem
+# caudas mais pesadas que a normal. Usa-se apenas o Lote 1 (primeiro
+# treinamento) e o atributo DR de quatro sensores, separado por classe
+dfNormalidade = data.frame()
+for (atributo in atributosAnalise) {
+  dfNormalidade = rbind(dfNormalidade,
+                        data.frame(Atributo = atributo,
+                                   Classe = dados$Classe[dados$Lote == 1],
+                                   Valor = dados[dados$Lote == 1, atributo]))
+}
+
+ggplot(dfNormalidade, aes(sample = Valor, colour = Classe)) +
+  stat_qq(size = 0.8) +
+  stat_qq_line() +
+  facet_wrap(~ Atributo, scales = "free") +
+  labs(x = "Quantis teóricos", y = "Quantis observados", colour = "Classe") +
+  ggtitle("Gráfico Q-Q do atributo DR no Lote 1, por classe")
+ggsave("figuras/qq_lote1.png", width = 10, height = 7)
+
+rm(dfNormalidade, atributo)
+
+################################################################################
 # 3. PREPARAÇÃO DOS DADOS E CONFIGURAÇÃO EXPERIMENTAL                          #
 ################################################################################
 
