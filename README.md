@@ -37,7 +37,9 @@ Três abordagens são comparadas:
 
 Regras seguidas no código:
 
-- **Pré-processamento isolado:** normalização (escore-z), remoção de atributos constantes e seleção por correlação são ajustadas apenas com o treinamento de cada iteração e somente aplicadas ao teste.
+- **Transformação logarítmica:** os atributos têm caudas muito longas, então todos passam por `sign(x) * log(1 + |x|)`. A transformação é feita elemento a elemento e não estima nenhum parâmetro, portanto não causa vazamento. A decisão foi tomada olhando apenas a assimetria do Lote 1.
+- **Pré-processamento isolado:** normalização (escore-z), remoção de atributos constantes e seleção por correlação (corte 0,95) são ajustadas apenas com o treinamento de cada iteração e somente aplicadas ao teste (`ajustarPreProcessamento()` / `aplicarPreProcessamento()`).
+- **Classes ausentes:** os Lotes 3, 4 e 5 não têm Tolueno; os rótulos de treinamento passam por `droplevels()` para o `caret` aceitar o treino na Janela Deslizante.
 - **Tuning sem vazamento:** a validação cruzada para estimar hiperparâmetros é feita estritamente dentro do conjunto de treinamento da iteração.
 - **Reprodutibilidade:** todas as rotinas aleatórias usam `set.seed()` com a semente definida no topo do script.
 
@@ -50,7 +52,15 @@ Dois classificadores de famílias distintas, ambos via `caret`:
 
 ### Métricas
 
-Acurácia e F1-Score Macro por lote de teste, além do F1 por classe e das matrizes de confusão.
+Acurácia e F1-Score Macro por lote de teste, além do F1 por classe e das matrizes de confusão. Também são registrados o tempo de treinamento e o tamanho em memória do conjunto de treinamento de cada iteração.
+
+### Análise exploratória do drift
+
+Antes da modelagem, o script mede o deslocamento das distribuições entre os lotes: estatísticas descritivas (Lotes 1, 5 e 10), boxplots e densidades por lote, deslocamento padronizado das médias de cada classe em relação ao Lote 1, outliers por lote (limites do próprio lote x limites do Lote 1), correlação entre atributos, PCA ajustada no Lote 1 com todos os lotes projetados e poder de discriminação (eta²) de cada atributo por lote.
+
+### Experimentos complementares
+
+Com o LDA, o pipeline proposto é comparado a variações que alteram um único item: sem log, sem seleção por correlação, corte 0,99, PCA, up-sampling das classes minoritárias e remoção de outliers (regra 1,5 IQR). É uma análise retrospectiva. O pipeline final foi fixado antes dela, porque escolhê-lo pelo resultado nos lotes de teste seria vazamento.
 
 ## Estrutura do repositório
 
@@ -70,10 +80,10 @@ As pastas `figuras/` e `resultados/` são criadas automaticamente na execução.
 ### 1. Requisitos
 
 - [R](https://cran.r-project.org/) (versão 4.x recomendada) e, de preferência, o [RStudio](https://posit.co/download/rstudio-desktop/).
-- Pacotes R: `caret`, `ggplot2`, `tictoc`. O `caret` usa os pacotes `MASS` (LDA) e `nnet` (MLP), que acompanham a instalação padrão do R.
+- Pacotes R: `caret`, `ggplot2`, `tictoc`, `corrplot`. O `caret` usa os pacotes `MASS` (LDA) e `nnet` (MLP), que acompanham a instalação padrão do R.
 
 ```r
-install.packages(c("caret", "ggplot2", "tictoc"))
+install.packages(c("caret", "ggplot2", "tictoc", "corrplot"))
 ```
 
 ### 2. Dados
@@ -97,15 +107,52 @@ Dataset/batch10.dat
 
 ### 4. Saídas
 
+**Análise exploratória**
+
 | Arquivo | Conteúdo |
 |---|---|
 | `figuras/distribuicao_classes_lote.png` | Distribuição das classes em cada lote |
+| `figuras/amostras_por_lote.png` | Tamanho e composição de cada lote |
+| `figuras/transformacao_log.png` | Atributo V1 do Lote 1 na escala original e logarítmica |
+| `figuras/boxplot_v1_lotes.png` | Boxplot do atributo V1 por lote e classe |
+| `figuras/densidade_acetona.png` | Densidade dos atributos DR da Acetona nos Lotes 1, 5 e 10 |
+| `figuras/deslocamento_medias.png` | Deslocamento padronizado das médias de cada classe em relação ao Lote 1 |
+| `figuras/outliers_lote.png` | % de amostras com outlier por lote |
+| `figuras/correlacao_lote1.png` | Matriz de correlação dos 128 atributos (Lote 1) |
+| `figuras/correlacao_sensores_dr.png` | Correlação do atributo DR entre os 16 sensores |
+| `figuras/pca_lotes.png` | PCA ajustada no Lote 1 com todos os lotes projetados |
+| `figuras/pca_classes_por_lote.png` | Projeção PCA separada por lote, colorida por classe |
+| `figuras/pca_trajetoria_centroides.png` | Trajetória dos centróides de cada classe ao longo dos lotes |
+| `figuras/discriminacao_atributos.png` | Mapa de calor do eta² de cada atributo por lote |
+| `figuras/discriminacao_lotes.png` | Eta² mediano por lote |
+| `resultados/descricao_atributos.csv` | Sensor e característica de cada atributo |
+| `resultados/distribuicao_classes_lote.csv` | Amostras por classe em cada lote |
+| `resultados/estatisticas_descritivas.csv` | Média, mediana, DP, mínimo e máximo (Lotes 1, 5 e 10) |
+| `resultados/deslocamento_medias.csv` | Deslocamento das médias por classe e lote |
+| `resultados/outliers_lote.csv` | % de amostras com outlier por lote |
+| `resultados/correlacao_lotes.csv` | Pares com \|r\| > 0,95 e atributos removidos por lote |
+| `resultados/discriminacao_atributos.csv` | Eta² de cada atributo por lote |
+
+**Experimentos e resultados**
+
+| Arquivo | Conteúdo |
+|---|---|
 | `figuras/baseline_degradacao.png` | Degradação temporal do modelo treinado só no Lote 1 |
 | `figuras/comparacao_acuracia.png` | Acurácia por lote de teste, comparando as três estratégias |
 | `figuras/comparacao_f1macro.png` | F1 Macro por lote de teste, comparando as três estratégias |
-| `resultados/metricas_gerais.csv` | Acurácia e F1 Macro de todas as iterações |
+| `figuras/f1_por_classe.png` | F1 de cada gás ao longo dos lotes |
+| `figuras/matrizes_confusao_lda.png` / `_mlp.png` | Matrizes de confusão (Lote 2 x Lote 10) em % da classe real |
+| `figuras/tempo_treinamento.png` | Tempo de treinamento por iteração |
+| `figuras/experimentos_complementares.png` | F1 Macro médio das variações do pré-processamento (LDA) |
+| `resultados/metricas_gerais.csv` | Acurácia, F1 Macro, tempo e memória de todas as iterações |
 | `resultados/metricas_por_classe.csv` | F1 por classe em cada iteração |
-| `resultados/distribuicao_treino_teste.csv` | Amostras por classe nos conjuntos de treino e teste de cada iteração |
+| `resultados/distribuicao_treino_teste.csv` | Amostras por classe nos conjuntos de treino e teste (formato longo) |
+| `resultados/tabela_treino_teste.csv` | A mesma contagem, com uma coluna por classe (tabela da Seção 8) |
+| `resultados/hiperparametros_mlp.csv` | `size` e `decay` escolhidos pela validação cruzada interna |
+| `resultados/revocacao_lote2_lote10.csv` | Revocação de cada classe no Lote 2 e no Lote 10 |
+| `resultados/confusoes_lote10.csv` | Pares de gases mais confundidos no Lote 10 |
+| `resultados/custo_computacional.csv` | Tempo total, memória máxima e F1 médio por estratégia |
+| `resultados/experimentos_complementares.csv` | Resultados das variações do pré-processamento |
 | `resultados/matrizes_confusao.rds` | Lista com as matrizes de confusão (`readRDS()` para carregar) |
 
 ## Referência
