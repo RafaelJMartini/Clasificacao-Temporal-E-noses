@@ -29,7 +29,7 @@ dir.create("figuras", showWarnings = FALSE)
 dir.create("resultados", showWarnings = FALSE)
 
 # Semente utilizada em todas as rotinas que envolvem aleatoriedade
-semente = 98129
+semente = 4561
 
 ################################################################################
 # 1. LEITURA DOS DADOS                                                         #
@@ -570,15 +570,23 @@ treinarModelos = function(dadosTreinamento, rotulosTreinamento) {
 # Calcula as medidas de avaliação de um modelo em um lote de teste
 #   - classes ausentes no teste ficam com F1 = NA e não entram no F1 Macro
 #   - classes presentes no teste e nunca acertadas ficam com F1 = 0
+#   - G-mean multiclasse: média geométrica da revocação das classes presentes
+#     no lote de teste (He e Garcia, 2009, Seção 4.5). Basta uma classe
+#     presente com revocação 0 para o G-mean ser 0
 avaliarModelo = function(modelo, dadosTeste, rotulosTeste) {
   predicao = factor(predict(modelo, dadosTeste), levels = nomesClasses)
   res = confusionMatrix(predicao, rotulosTeste)
   f1 = res$byClass[,"F1"]
   f1[is.na(f1) & table(rotulosTeste) > 0] = 0
 
+  classesPresentes = as.vector(table(rotulosTeste) > 0)
+  revocacao = res$byClass[classesPresentes, "Sensitivity"]
+  gMean = prod(revocacao)^(1 / length(revocacao))
+
   return(list(acuracia = as.numeric(res$overall["Accuracy"]),
               f1 = as.numeric(f1),
               f1Macro = mean(f1, na.rm = TRUE),
+              gMean = gMean,
               matriz = res$table))
 }
 
@@ -589,7 +597,7 @@ avaliarModelo = function(modelo, dadosTeste, rotulosTeste) {
 resultado = data.frame(Estrategia=character(), Classificador=character(),
                        LoteTeste=integer(), AmostrasTreino=integer(),
                        AtributosUsados=integer(), AmostrasTeste=integer(),
-                       Acuracia=double(), F1Macro=double(),
+                       Acuracia=double(), F1Macro=double(), GMean=double(),
                        TempoTreino=double(), MemoriaTreinoMB=double(),
                        stringsAsFactors = FALSE)
 
@@ -648,7 +656,7 @@ for (lote in 2:10) {
                                                nrow(dadosTreinamento),
                                                ncol(dadosTreinamento),
                                                nrow(dadosTeste), aval$acuracia,
-                                               aval$f1Macro,
+                                               aval$f1Macro, aval$gMean,
                                                treino$tempos[[classificador]],
                                                memoria)
     resultado.classes = rbind(resultado.classes,
@@ -710,7 +718,7 @@ for (k in 1:9) {
                                                k + 1, nrow(dadosTreinamento),
                                                ncol(dadosTreinamento),
                                                nrow(dadosTeste), aval$acuracia,
-                                               aval$f1Macro,
+                                               aval$f1Macro, aval$gMean,
                                                treino$tempos[[classificador]],
                                                memoria)
     resultado.classes = rbind(resultado.classes,
@@ -772,7 +780,7 @@ for (k in 1:9) {
                                                k + 1, nrow(dadosTreinamento),
                                                ncol(dadosTreinamento),
                                                nrow(dadosTeste), aval$acuracia,
-                                               aval$f1Macro,
+                                               aval$f1Macro, aval$gMean,
                                                treino$tempos[[classificador]],
                                                memoria)
     resultado.classes = rbind(resultado.classes,
@@ -840,6 +848,7 @@ resultado.complementar = data.frame(Configuracao=character(),
                                     AmostrasTreino=integer(),
                                     AtributosUsados=integer(),
                                     Acuracia=double(), F1Macro=double(),
+                                    GMean=double(),
                                     stringsAsFactors = FALSE)
 
 tic("Experimentos complementares")
@@ -890,7 +899,7 @@ for (configuracao in configuracoes) {
     resultado.complementar[nrow(resultado.complementar)+1,] =
       data.frame(configuracao, iteracoes$Estrategia[i], iteracoes$LoteTeste[i],
                  nrow(dadosTreinamento), ncol(dadosTreinamento),
-                 aval$acuracia, aval$f1Macro)
+                 aval$acuracia, aval$f1Macro, aval$gMean)
   }
   cat("Configuração concluída:", configuracao, "\n")
 }
@@ -920,11 +929,11 @@ resultado.classes$Classe = factor(resultado.classes$Classe,
 resultado
 
 # Desempenho médio por estratégia e classificador
-aggregate(cbind(Acuracia, F1Macro) ~ Estrategia + Classificador,
+aggregate(cbind(Acuracia, F1Macro, GMean) ~ Estrategia + Classificador,
           data = resultado, FUN = mean)
 
 # Desvio padrão entre os lotes (estabilidade ao longo do tempo)
-aggregate(cbind(Acuracia, F1Macro) ~ Estrategia + Classificador,
+aggregate(cbind(Acuracia, F1Macro, GMean) ~ Estrategia + Classificador,
           data = resultado, FUN = sd)
 
 # Hiperparâmetros da MLP escolhidos em cada iteração
@@ -966,6 +975,14 @@ ggplot(resultado, aes(x = LoteTeste, y = F1Macro, color = Estrategia)) +
   scale_x_continuous(breaks = 2:10) +
   ggtitle("F1-Score Macro por lote de teste")
 ggsave("figuras/comparacao_f1macro.png", width = 10, height = 4.5)
+
+# G-mean: cai a 0 sempre que alguma classe presente no lote não é reconhecida
+ggplot(resultado, aes(x = LoteTeste, y = GMean, color = Estrategia)) +
+  geom_line() + geom_point() + ylim(0, 1) +
+  facet_wrap(~ Classificador) +
+  scale_x_continuous(breaks = 2:10) +
+  ggtitle("G-mean por lote de teste")
+ggsave("figuras/comparacao_gmean.png", width = 10, height = 4.5)
 
 ################################################################################
 # 7.3. F1 POR CLASSE AO LONGO DOS LOTES
@@ -1066,12 +1083,13 @@ ggsave("figuras/tempo_treinamento.png", width = 10, height = 4.5)
 custo = merge(
   aggregate(TempoTreino ~ Estrategia + Classificador, FUN = sum,
             data = subset(resultado, Estrategia != "Baseline")),
-  aggregate(cbind(MemoriaTreinoMB, F1Macro) ~ Estrategia + Classificador,
+  aggregate(cbind(MemoriaTreinoMB, F1Macro, GMean) ~ Estrategia +
+              Classificador,
             FUN = function(x) c(Max = max(x), Media = mean(x)),
             data = subset(resultado, Estrategia != "Baseline")))
 custo = do.call(data.frame, custo)
 custo[, c("Estrategia", "Classificador", "TempoTreino", "MemoriaTreinoMB.Max",
-          "F1Macro.Media")]
+          "F1Macro.Media", "GMean.Media")]
 
 write.csv(custo, "resultados/custo_computacional.csv", row.names = FALSE)
 
@@ -1104,7 +1122,7 @@ resultado.complementar$Configuracao = factor(resultado.complementar$Configuracao
 resultado.complementar$Estrategia = factor(resultado.complementar$Estrategia,
                                            levels = estrategias)
 
-resumoComplementar = aggregate(cbind(Acuracia, F1Macro) ~ Configuracao +
+resumoComplementar = aggregate(cbind(Acuracia, F1Macro, GMean) ~ Configuracao +
                                  Estrategia, data = resultado.complementar,
                                FUN = mean)
 resumoComplementar[order(resumoComplementar$Estrategia,

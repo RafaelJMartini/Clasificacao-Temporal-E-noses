@@ -52,7 +52,7 @@ Dois classificadores de famílias distintas, ambos via `caret`:
 
 ### Métricas
 
-Acurácia e F1-Score Macro por lote de teste, além do F1 por classe e das matrizes de confusão. Também são registrados o tempo de treinamento e o tamanho em memória do conjunto de treinamento de cada iteração.
+Acurácia, F1-Score Macro e G-mean multiclasse (média geométrica da revocação das classes presentes no lote de teste) por lote de teste, além do F1 por classe e das matrizes de confusão. Também são registrados o tempo de treinamento e o tamanho em memória do conjunto de treinamento de cada iteração.
 
 ### Análise exploratória do drift
 
@@ -140,18 +140,19 @@ Dataset/batch10.dat
 | `figuras/baseline_degradacao.png` | Degradação temporal do modelo treinado só no Lote 1 |
 | `figuras/comparacao_acuracia.png` | Acurácia por lote de teste, comparando as três estratégias |
 | `figuras/comparacao_f1macro.png` | F1 Macro por lote de teste, comparando as três estratégias |
+| `figuras/comparacao_gmean.png` | G-mean por lote de teste, comparando as três estratégias |
 | `figuras/f1_por_classe.png` | F1 de cada gás ao longo dos lotes |
 | `figuras/matrizes_confusao_lda.png` / `_mlp.png` | Matrizes de confusão (Lote 2 x Lote 10) em % da classe real |
 | `figuras/tempo_treinamento.png` | Tempo de treinamento por iteração |
 | `figuras/experimentos_complementares.png` | F1 Macro médio das variações do pré-processamento (LDA) |
-| `resultados/metricas_gerais.csv` | Acurácia, F1 Macro, tempo e memória de todas as iterações |
+| `resultados/metricas_gerais.csv` | Acurácia, F1 Macro, G-mean, tempo e memória de todas as iterações |
 | `resultados/metricas_por_classe.csv` | F1 por classe em cada iteração |
 | `resultados/distribuicao_treino_teste.csv` | Amostras por classe nos conjuntos de treino e teste (formato longo) |
 | `resultados/tabela_treino_teste.csv` | A mesma contagem, com uma coluna por classe (tabela da Seção 8) |
 | `resultados/hiperparametros_mlp.csv` | `size` e `decay` escolhidos pela validação cruzada interna |
 | `resultados/revocacao_lote2_lote10.csv` | Revocação de cada classe no Lote 2 e no Lote 10 |
 | `resultados/confusoes_lote10.csv` | Pares de gases mais confundidos no Lote 10 |
-| `resultados/custo_computacional.csv` | Tempo total, memória máxima e F1 médio por estratégia |
+| `resultados/custo_computacional.csv` | Tempo total, memória máxima, F1 Macro e G-mean médios por estratégia |
 | `resultados/experimentos_complementares.csv` | Resultados das variações do pré-processamento |
 | `resultados/matrizes_confusao.rds` | Lista com as matrizes de confusão (`readRDS()` para carregar) |
 
