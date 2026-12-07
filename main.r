@@ -327,17 +327,29 @@ semVariancia(dadosLote1)
 # Matriz de correlação completa do Lote 1 (128 x 128)
 dadosCorrelacao = cor(dadosLote1[, setdiff(atributos, semVariancia(dadosLote1))])
 
-corrplot(dadosCorrelacao, method = "color", tl.pos = "n",
-         title = "Correlação entre os 128 atributos (Lote 1)", mar = c(0,0,2,0))
-dev.copy(png, "figuras/correlacao_lote1.png", width = 800, height = 800)
+# O corrplot desenha com gráficos base do R: o arquivo é aberto com png() antes
+# do desenho e fechado com dev.off() depois (dev.copy pode gerar imagem em
+# branco quando não há janela gráfica). O gráfico é desenhado de novo na tela
+graficoCorrelacao = function() {
+  corrplot(dadosCorrelacao, method = "color", tl.pos = "n",
+           title = "Correlação entre os 128 atributos (Lote 1)",
+           mar = c(0,0,2,0))
+}
+png("figuras/correlacao_lote1.png", width = 800, height = 800)
+graficoCorrelacao()
 dev.off()
+graficoCorrelacao()
 
 # Apenas o atributo DR dos 16 sensores, para leitura dos valores
 atributosDR = paste0("V", seq(1, 128, by = 8))
-corrplot.mixed(cor(dadosLote1[, atributosDR]), lower.col = "black",
-               number.cex = 0.6, tl.cex = 0.7)
-dev.copy(png, "figuras/correlacao_sensores_dr.png", width = 800, height = 800)
+graficoCorrelacaoDR = function() {
+  corrplot.mixed(cor(dadosLote1[, atributosDR]), lower.col = "black",
+                 number.cex = 0.6, tl.cex = 0.7)
+}
+png("figuras/correlacao_sensores_dr.png", width = 800, height = 800)
+graficoCorrelacaoDR()
 dev.off()
+graficoCorrelacaoDR()
 
 # Pares fortemente correlacionados e atributos que o findCorrelation removeria
 # em cada lote: mostra se a redundância entre os sensores muda com o tempo
@@ -356,7 +368,8 @@ correlacaoLotes
 
 write.csv(correlacaoLotes, "resultados/correlacao_lotes.csv", row.names = FALSE)
 
-rm(dadosCorrelacao, atributosDR, correlacaoLotes)
+rm(dadosCorrelacao, atributosDR, correlacaoLotes, graficoCorrelacao,
+   graficoCorrelacaoDR)
 
 ################################################################################
 # 2.7 PROJEÇÃO PCA AJUSTADA NO LOTE 1
