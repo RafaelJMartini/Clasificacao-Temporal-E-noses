@@ -47,6 +47,61 @@ KORYCKI, Ł.; KRAWCZYK, B. Concept drift detection from multi-class imbalanced d
 
 - Os valores da Tabela 2 do relatório para [1], [9], [10] e [11] vêm da tabela comparativa de Zhang & Zhang (2015): conferir cada número no arXiv.
 
+### Busca de 07/12/2026: trabalhos com preparação parecida (Seção 4 e item "Comparação" da Seção 5)
+
+#### Vergara et al. (2012) — LIDO (texto colado pelo usuário em 07/12/2026)
+- Seção 2.3: ΔR (Eq. 1), ||ΔR|| (Eq. 2) e ema_α (Eq. 3) máx. na subida e mín. na descida, α ∈ {0,001; 0,01; 0,1} → 8 × 16 = 128. Linha de base subtraída de cada registro; amostragem de 100 Hz.
+- Seção 4: "The features in the training and test datasets were scaled appropriately to lie between −1 and +1." SVM RBF um-contra-um (LibSVM); γ ∈ [2⁻¹⁰, 2⁵] e C ∈ [2⁻⁵, 2¹⁰] por validação cruzada de 10 folds. Meses agrupados em 10 lotes (Tabela 4) para ter amostras suficientes por classe.
+- Ensemble (Algoritmo 1, Eq. 5): um SVM por lote, pesos = acurácia no lote mais recente, voto majoritário ponderado.
+- Settings: 1 = treino no lote anterior (o texto diz "previous month"); 2 = ensemble; 3 = ensemble com pesos uniformes; 4 = Setting 1 + correção de componentes (PCA) no teste, reportando **o melhor dos 6 gases de referência em cada lote** (escolha pelo teste).
+- Tabela 5: SVM treinado em cada lote e testado nos seguintes. Médias calculadas: Lote 1 fixo = **38,94%**; lote anterior (diagonal) = **68,01%** (iguais ao "SVM-rbf" de Zhang & Zhang).
+- O ensemble só aparece em gráfico (Fig. 5); os 80,04% de Zhang & Zhang são leitura desse gráfico. Ensemble melhor que o Setting 1 em t = 4, 5, 6, 9, 10; comparável em 3 e 8; pior só em 7; melhor que o Setting 3 em todos.
+- Afirmam, sem mostrar resultado: "If we were to train an SVM using the entire data until a time point t, then the performance would degrade even further."
+- Só acurácia; não há F1. O "88%/85%" do enunciado não está no artigo.
+- Intervalo antes do Lote 10: "five months" na Seção 2.2 e "6-month gap" na conclusão.
+
+Fontes secundárias (antes da leitura):
+- Zhang & Zhang (2015), Seção IV: "We strictly follow the experimental setup in [26]" ([26] = Vergara). Os dois protocolos que eles seguem:
+  - "Setting-1: Take batch 1 (source domain) as fixed training set and tested on batch K, K=2,...,10" (= Linha de Base).
+  - "Setting-2: The training set (source domain) is dynamically changed with batch K-1 and tested on batch K (target domain), K=2,...,10." (= Janela Deslizante).
+- Tabela III de Zhang & Zhang: o "Ensemble" de Vergara [26] no Setting 2 tem acurácia média **80,04%** (por lote, 1→2 a 9→10: 74,40; 88,00; 92,50; 94,00; 69,00; 69,50; 91,00; 77,00; 65,00).
+- Liu & Tang (2013) e Liu, Chu & Tang (2015): Vergara usou um ensemble de SVMs com pesos dados pela acurácia no lote mais recente; 16 sensores Figaro (TGS2600, TGS2602, TGS2610, TGS2620, quatro de cada); vetor de 128 características.
+- Página da UCI (recomendação dos autores do dataset): escalar os atributos do treino para [-1, 1].
+- **Conferir no original:** se o artigo relata F1 (as fontes secundárias só mostram acurácia); a normalização exata; a grade de C e γ do SVM; o número "88%" do exemplo do enunciado.
+
+#### Zhang & Zhang (2015) — LIDAS as Seções IV e V (arXiv)
+ZHANG, L.; ZHANG, D. Domain adaptation extreme learning machines for drift compensation in E-nose systems. *IEEE Transactions on Instrumentation and Measurement*, v. 64, n. 7, p. 1790–1801, 2015. DOI: 10.1109/TIM.2014.2367775 (impresso no rodapé do preprint).
+- Preparação: "The features are scaled appropriately to lie in interval (-1,1)." Não diz se a escala é ajustada só no treino. Sem seleção de atributos.
+- Classificadores: ELM, DAELM-S, DAELM-T (usam algumas amostras rotuladas do lote de teste), comparados com SVM-rbf, SVM-gfk, SVM-comgfk, ML-rbf, ML-comgfk, CC-PCA, ELM-rbf e o ensemble de Vergara.
+- Métrica: só acurácia. ELM e DAELM rodados 10 vezes e reportada a média.
+- Acurácia média: Setting 1, SVM-rbf 38,94%, ELM-rbf 57,93%, DAELM-T(50) 91,86%; Setting 2, SVM-rbf 68,01%, Ensemble [Vergara] 80,04%, DAELM-T(50) 91,82%.
+
+#### Zhao et al. (2019) — LIDO (PDF da MDPI) — o mais parecido com o pipeline do projeto
+ZHAO, X.; LI, P.; XIAO, K.; MENG, X.; HAN, L.; YU, C. Sensor drift compensation based on the improved LSTM and SVM multi-class ensemble learning models. *Sensors*, v. 19, n. 18, art. 3844, 2019. DOI: 10.3390/s19183844. Acesso aberto.
+- Seção 2: "the dataset is processed based on the correlational analysis coefficient, and the dataset will then be done in a normalization process." O tipo de normalização não é especificado.
+- Seção 2.3: seleção por correlação de Pearson; "one of the variables with g > 0.9 is removed from the variable and only one of the variables is reserved". **Mas:** "Correlation analysis is performed on the entire dataset" (todos os lotes juntos, antes da divisão treino/teste). Diferença em relação ao projeto, que refaz a seleção só no treino de cada iteração.
+- Seção 4.2.2: "Setting 1: Use batch (k - 1) as the training set and batch k as the testing set" (= JD); Settings 3 e 4 = Settings 1 e 2 com a seleção por correlação.
+- **Inconsistência no Setting 2:** a lista diz "data from only the previous month", mas o parágrafo seguinte diz "we set all of the data before the latest batch as the training set in Setting 2" (treino acumulado, parecido com a JE).
+- O ILS combina 4 SVMs e 4 LSTMs, um de cada Setting (datasets 1–4), por voto ponderado normalizado. Tabela 6: SVM no Setting 4 (Setting 2 + correlação) com média de 83,1%.
+- Seção 4.2.2 A: kernel (sigmoide, linear, polinomial) e C (2⁻⁵ a 2¹⁰) escolhidos "compar[ing] the classification accuracy rate", logo após falar da acurácia nos lotes de teste: sugere escolha pelo teste (possível vazamento).
+- Tabela 5: SVM treinado só no Lote 1 (= LB) cai de 60,3% (Lote 2) para 40,7% (Lote 10).
+- Classificadores: SVM, LSTM, LSTM com função de perda modificada e o ensemble ILS (voto ponderado normalizado). Métrica: só acurácia.
+- Tabela 10: ILS com média 89,3% nos Lotes 2–10. **Inconsistência:** a conclusão diz "average accuracy 83.4%".
+- A escolha do kernel e do C do SVM é feita "compar[ing] the classification accuracy rate"; não fica claro em qual conjunto.
+
+#### Liu, Chu & Tang (2015) — LIDO parcialmente (MDPI, aberto)
+LIU, H.; CHU, R.; TANG, Z. Metal oxide gas sensor drift compensation using a two-dimensional classifier ensemble. *Sensors*, v. 15, n. 5, p. 10180–10193, 2015. DOI: 10.3390/s150510180.
+- Seção 3.2: "The features in the training and test datasets were scaled appropriately to [−1 1]." C e γ do SVM por "10-fold cross-validation" com grade, usando o mesmo intervalo de Vergara.
+- Treino/teste: "the first T datasets were used for training and subsequent datasets were used for testing" (T = 1..5; parecido com a JE, mas testa em todos os lotes seguintes); "the test datasets were not used in any way for training the classifiers."
+- Excluem o Tolueno ("data for toluene are lacking for nearly one year"); só 5 gases. Métrica: acurácia com IC de 95%; resultados só em figuras.
+
+#### Liu & Tang (2013) — LIDO parcialmente (MDPI, aberto)
+LIU, H.; TANG, Z. Metal oxide gas sensor drift compensation using a dynamic classifier ensemble based on fitting. *Sensors*, v. 13, n. 7, p. 9160–9173, 2013. DOI: 10.3390/s130709160.
+- Mesmas 128 características; Tolueno excluído. Normalização não descrita no trecho lido.
+- Treino nos Lotes 1–5 e teste nos Lotes 6–10 (e variações 1–6, 1–7, 1–8). SVM RBF (LibSVM). "The classification accuracies were found to increase as the time span of the training dataset increased."
+
+#### Zheng & Paiva (2021) — ver seção "Transformação logarítmica": normalização mín.–máx. ajustada no Lote 1 e aplicada a todos os lotes (equivale a ajustar só no treino da LB).
+
 ## Transformação logarítmica (caso volte a ser usada)
 
 O log foi removido do pipeline em 07/12/2026. Estas referências ficam guardadas caso a decisão seja revertida.
@@ -116,6 +171,42 @@ KUHN, M.; JOHNSON, K. *Applied Predictive Modeling*. New York: Springer, 2013. C
   title  = {Concept Drift Detection from Multi-Class Imbalanced Data Streams},
   year   = {2021}, eprint = {2104.10228}, archivePrefix = {arXiv},
   primaryClass = {cs.LG}, doi = {10.48550/arXiv.2104.10228}
+}
+@article{Vergara2012,
+  author  = {Vergara, Alexander and Vembu, Shankar and Ayhan, Tuba and Ryan, Margaret A.
+             and Homer, Margie L. and Huerta, Ram{\'o}n},
+  title   = {Chemical Gas Sensor Drift Compensation Using Classifier Ensembles},
+  journal = {Sensors and Actuators B: Chemical},
+  volume  = {166--167}, pages = {320--329}, year = {2012},
+  doi     = {10.1016/j.snb.2012.01.074}
+}
+@article{Zhang2015,
+  author  = {Zhang, Lei and Zhang, David},
+  title   = {Domain Adaptation Extreme Learning Machines for Drift Compensation in E-Nose Systems},
+  journal = {IEEE Transactions on Instrumentation and Measurement},
+  volume  = {64}, number = {7}, pages = {1790--1801}, year = {2015},
+  doi     = {10.1109/TIM.2014.2367775}
+}
+@article{Zhao2019,
+  author  = {Zhao, Xia and Li, Pengfei and Xiao, Kaitai and Meng, Xiangning and Han, Lu and Yu, Chongchong},
+  title   = {Sensor Drift Compensation Based on the Improved {LSTM} and {SVM} Multi-Class Ensemble Learning Models},
+  journal = {Sensors},
+  volume  = {19}, number = {18}, pages = {3844}, year = {2019},
+  doi     = {10.3390/s19183844}
+}
+@article{Liu2015,
+  author  = {Liu, Hang and Chu, Renzhi and Tang, Zhenan},
+  title   = {Metal Oxide Gas Sensor Drift Compensation Using a Two-Dimensional Classifier Ensemble},
+  journal = {Sensors},
+  volume  = {15}, number = {5}, pages = {10180--10193}, year = {2015},
+  doi     = {10.3390/s150510180}
+}
+@article{Liu2013,
+  author  = {Liu, Hang and Tang, Zhenan},
+  title   = {Metal Oxide Gas Sensor Drift Compensation Using a Dynamic Classifier Ensemble Based on Fitting},
+  journal = {Sensors},
+  volume  = {13}, number = {7}, pages = {9160--9173}, year = {2013},
+  doi     = {10.3390/s130709160}
 }
 @article{GutierrezOsuna1999,
   author  = {Gutierrez-Osuna, Ricardo and Nagle, H. Troy},
