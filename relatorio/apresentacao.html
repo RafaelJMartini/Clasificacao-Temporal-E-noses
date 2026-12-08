@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Classificação Temporal e Mitigação de Concept Drift em Sensores de Gás</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  @page { size: 1920px 1080px; margin: 0; }
+  :root {
+    --bg: #f5f3ef; --card: #ece6df; --navy: #152038; --orange: #b4471a;
+    --text: #4a5263; --hl: #f2dccb; --line: #d9d2c9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; color: var(--text); background: #888; }
+  .slide {
+    width: 1920px; height: 1080px; background: var(--bg); position: relative;
+    padding: 130px 128px 80px; overflow: hidden; page-break-after: always;
+    break-after: page;
+  }
+  .slide.dark { background: var(--navy); color: #c9cfdb; }
+  .kicker {
+    font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 24px;
+    letter-spacing: 4px; text-transform: uppercase; color: var(--orange);
+  }
+  .dark .kicker { color: #f0a273; }
+  h1, h2, h3 { font-family: 'Space Grotesk', sans-serif; color: var(--navy); }
+  h2 { font-size: 56px; font-weight: 600; margin: 14px 0 42px; }
+  h3 { font-size: 30px; font-weight: 600; margin-bottom: 14px; }
+  .dark h1, .dark h2 { color: #fff; }
+  p, li { font-size: 25px; line-height: 1.38; }
+  .card { background: var(--card); border-radius: 18px; padding: 30px 32px; }
+  .num { font-family: 'Space Grotesk', sans-serif; font-weight: 600; color: var(--orange); }
+  .grid { display: grid; gap: 40px; }
+  .figura { background: #fff; border-radius: 18px; padding: 16px; }
+  .figura img { width: 100%; display: block; }
+  table { width: 100%; border-collapse: collapse; font-size: 24px; }
+  th { background: var(--navy); color: #fff; font-weight: 600; text-align: left; padding: 14px 18px; }
+  td { padding: 12px 18px; border-bottom: 1px solid var(--line); }
+  td.n, th.n { text-align: right; }
+  tr.perda td { background: #f6d3c7; }
+  tr.hl td { background: var(--hl); font-weight: 600; }
+  .nota { font-size: 22px; color: #6b7280; }
+  b { color: var(--navy); font-weight: 600; }
+  .dark b { color: #fff; }
+</style>
+</head>
+<body>
+
+<!-- 1 · CAPA -->
+<section class="slide dark" style="display:flex;flex-direction:column;justify-content:center;">
+  <h1 style="font-size:84px;font-weight:700;line-height:1.1;margin:0 0 36px;">Classificação Temporal e Mitigação<br>de Concept Drift em Sensores de Gás</h1>
+  <p style="font-size:28px;">LDA e MLP avaliados sob Linha de Base, Janela Expandida e Janela Deslizante</p>
+  <p style="font-size:24px;margin-top:22px;">Rafael João Martini</p>
+</section>
+
+<!-- 3 · CLASSIFICADORES -->
+<section class="slide">
+  <div class="kicker">1 · Arquitetura e escolhas do grupo</div>
+  <h2>Classificadores de famílias distintas</h2>
+  <div class="grid" style="grid-template-columns:1fr 1fr;">
+    <div class="card">
+      <div class="kicker" style="font-size:20px;letter-spacing:1px;text-transform:none;">Linear · generativo · paramétrico</div>
+      <h3 style="margin-top:10px;">Análise Discriminante Linear (LDA)</h3>
+      <ul style="padding-left:28px;">
+        <li>Modela cada classe por uma gaussiana com matriz de covariância comum, o que resulta em fronteiras lineares</li>
+        <li>Não possui hiperparâmetros; menos de 1 s de treino por iteração</li>
+        <li>Hipótese: se o drift desloca as médias das classes, um modelo linear retreinado deve se readaptar</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="kicker" style="font-size:20px;letter-spacing:1px;text-transform:none;">Não linear · discriminativo</div>
+      <h3 style="margin-top:10px;">Perceptron Multicamadas (MLP)</h3>
+      <ul style="padding-left:28px;">
+        <li>Uma camada oculta com ativação sigmoide, capaz de representar fronteiras não lineares</li>
+        <li>Hiperparâmetros: size ∈ {5, 10} e decay ∈ {0,01; 0,1}, este como regularização L2</li>
+        <li>Hipótese: maior capacidade de separar regiões sobrepostas entre os gases, desde que haja dados suficientes</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 4 · PREPARAÇÃO -->
+<section class="slide">
+  <div class="kicker">1 · Arquitetura e escolhas do grupo</div>
+  <h2>Preparação dos dados estimada no treinamento</h2>
+  <div class="grid" style="grid-template-columns:1fr 1fr;">
+    <div class="card">
+      <div class="num" style="font-size:64px;">1</div>
+      <h3>Padronização escore-z</h3>
+      <p>Os atributos variam de −2·10⁴ a 6·10⁵. Média e desvio padrão são estimados no treinamento de cada iteração e apenas aplicados ao teste.</p>
+    </div>
+    <div class="card">
+      <div class="num" style="font-size:64px;">2</div>
+      <h3>Seleção por correlação</h3>
+      <p>Eliminação de atributos com |r| &gt; 0,95. No Lote 1, 556 pares excedem o limiar e restam 26 dos 128 atributos; entre iterações, de 16 a 47. A seleção é refeita a cada iteração, pois o drift altera a correlação entre os sensores.</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:40px;">
+    <h3>Desbalanceamento</h3>
+    <p>O Lote 1 contém 30 amostras de Acetaldeído e 98 de Etileno; os Lotes 3 a 5 não contêm Tolueno. O desbalanceamento foi tratado na avaliação, com F1 Macro, F1 por classe e G-mean. O up-sampling foi avaliado como experimento complementar.</p>
+  </div>
+</section>
+
+<!-- 5 · JANELAS -->
+<section class="slide">
+  <div class="kicker">1 · Arquitetura e escolhas do grupo</div>
+  <h2>Ajuste de hiperparâmetros sem vazamento de dados</h2>
+  <style>
+    .lotes { display:grid; grid-template-columns: 300px repeat(10, 62px) 1fr; gap: 10px; align-items:center; margin-bottom:18px; }
+    .lotes span { height:62px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:24px; background:#e6e0d8; color:#8a8f99; }
+    .lotes span.t { background: var(--navy); color:#fff; }
+    .lotes span.x { background: var(--orange); color:#fff; }
+    .lotes .rot { background:none; color: var(--navy); font-weight:600; justify-content:flex-start; }
+    .lotes .desc { background:none; justify-content:flex-start; color: var(--text); padding-left:16px; }
+  </style>
+  <div class="lotes"><span class="rot">Linha de Base</span><span class="t">1</span><span>2</span><span>3</span><span>4</span><span>5</span><span class="x">6</span><span>7</span><span>8</span><span>9</span><span>10</span><span class="desc">treino: Lote 1; teste: 2 a 10</span></div>
+  <div class="lotes"><span class="rot">Janela Expandida</span><span class="t">1</span><span class="t">2</span><span class="t">3</span><span class="t">4</span><span class="t">5</span><span class="x">6</span><span>7</span><span>8</span><span>9</span><span>10</span><span class="desc">treino: Lotes 1 a k; teste: k+1</span></div>
+  <div class="lotes"><span class="rot">Janela Deslizante</span><span>1</span><span>2</span><span>3</span><span>4</span><span class="t">5</span><span class="x">6</span><span>7</span><span>8</span><span>9</span><span>10</span><span class="desc">treino: Lote k; teste: k+1</span></div>
+  <p class="nota" style="margin:6px 0 40px;">■ <span style="color:var(--navy)">Treinamento</span> &nbsp; <span style="color:var(--orange)">■ Teste (exemplo: Lote 6)</span> &nbsp; <span style="color:#b8b2aa">■ Não utilizado</span></p>
+  <div class="grid" style="grid-template-columns:1fr 1fr;">
+    <div class="card"><h3>Pré-processamento</h3><p>Parâmetros estimados apenas com o treinamento da iteração e somente aplicados ao lote de teste. Vale para escore-z, seleção por correlação, PCA e limites de outlier.</p></div>
+    <div class="card"><h3>Hiperparâmetros</h3><p>Validação cruzada interna de 5 folds, restrita ao treinamento da iteração. Não há holdout aleatório nem validação cruzada global.</p></div>
+  </div>
+</section>
+
+<!-- 6 · EVIDÊNCIA DO DRIFT -->
+<section class="slide">
+  <div class="kicker">1 · Arquitetura e escolhas do grupo</div>
+  <h2>Evidência estatística do drift entre lotes</h2>
+  <div class="grid" style="grid-template-columns:1.45fr 1fr;align-items:start;">
+    <div class="figura"><img src="../figuras/deslocamento_medias.png" alt="Deslocamento das médias de cada classe em relação ao Lote 1"></div>
+    <div>
+      <div class="card" style="margin-bottom:28px;">
+        <div class="num" style="font-size:56px;">2,3 DP</div>
+        <p>deslocamento mediano das médias do Tolueno no Lote 6, medido em desvios padrão do Lote 1</p>
+      </div>
+      <div class="card" style="margin-bottom:28px;">
+        <div class="num" style="font-size:56px;">93%</div>
+        <p>das amostras do Lote 4 têm ao menos um outlier pelos limites do Lote 1, contra 69% pelos limites do próprio lote</p>
+      </div>
+      <p><b>Decisão:</b> escala, seleção de atributos e limites de outlier são reestimados a cada iteração, e não fixados no Lote 1.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · LINHA DE BASE -->
+<section class="slide">
+  <div class="kicker">2 · Comparação dos algoritmos</div>
+  <h2>Linha de Base: degradação sem retreinamento</h2>
+  <div class="grid" style="grid-template-columns:1.45fr 1fr;align-items:start;">
+    <div class="figura"><img src="../figuras/baseline_degradacao.png" alt="Acurácia do modelo treinado apenas no Lote 1"></div>
+    <div>
+      <div class="card" style="margin-bottom:28px;">
+        <div class="num" style="font-size:56px;">65% → 19%</div>
+        <p>acurácia da MLP entre os Lotes 2 e 8</p>
+      </div>
+      <div class="card" style="margin-bottom:28px;">
+        <div class="num" style="font-size:56px;">37% → 17%</div>
+        <p>acurácia do LDA entre os Lotes 2 e 7</p>
+      </div>
+      <p>F1 Macro médio nos Lotes 2 a 10: 0,23 (LDA) e 0,29 (MLP). O G-mean é 0 em 15 das 18 avaliações: em quase todos os lotes, algum gás deixa de ser reconhecido. A capacidade não linear, por si só, não compensa o drift.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8 · F1 MACRO -->
+<section class="slide">
+  <div class="kicker">2 · Comparação dos algoritmos</div>
+  <h2>Evolução temporal do F1 Macro</h2>
+  <div class="grid" style="grid-template-columns:1.75fr 1fr;align-items:start;">
+    <div class="figura"><img src="../figuras/comparacao_f1macro.png" alt="F1 Macro por lote de teste"></div>
+    <div>
+      <table>
+        <tr><th>Média (Lotes 2–10)</th><th class="n">LDA</th><th class="n">MLP</th></tr>
+        <tr><td>F1 Macro · Base</td><td class="n">0,23</td><td class="n">0,29</td></tr>
+        <tr class="hl"><td>F1 Macro · Expandida</td><td class="n">0,67</td><td class="n">0,77</td></tr>
+        <tr><td>F1 Macro · Deslizante</td><td class="n">0,64</td><td class="n">0,66</td></tr>
+        <tr><td>G-mean · Base</td><td class="n">0,01</td><td class="n">0,04</td></tr>
+        <tr class="hl"><td>G-mean · Expandida</td><td class="n">0,47</td><td class="n">0,74</td></tr>
+        <tr><td>G-mean · Deslizante</td><td class="n">0,50</td><td class="n">0,51</td></tr>
+      </table>
+      <p style="margin-top:24px;">Maior média: MLP com Janela Expandida, no F1 Macro e no G-mean.</p>
+    </div>
+  </div>
+  <p style="margin-top:30px;">A MLP com Janela Expandida mantém F1 Macro ≥ 0,67 a partir do Lote 3. Com a Janela Deslizante, a MLP cai nos Lotes 6, 9 e 10 (0,42 a 0,45); no LDA, a Janela Expandida cai no Lote 9 (0,40).</p>
+</section>
+
+<!-- 9 · CUSTO -->
+<section class="slide">
+  <div class="kicker">2 · Comparação dos algoritmos</div>
+  <h2>Custo computacional e ganho de desempenho</h2>
+  <table>
+    <tr><th>Classificador</th><th>Janela</th><th class="n">Tempo de treino (9 iterações)</th><th class="n">Maior treino (amostras)</th><th class="n">F1 Macro médio</th></tr>
+    <tr><td>LDA</td><td>Expandida</td><td class="n">3,5 s</td><td class="n">10.310</td><td class="n">0,67</td></tr>
+    <tr><td>LDA</td><td>Deslizante</td><td class="n">1,1 s</td><td class="n">3.613</td><td class="n">0,64</td></tr>
+    <tr class="hl"><td>MLP</td><td>Expandida (maior F1)</td><td class="n">496 s</td><td class="n">10.310</td><td class="n">0,77</td></tr>
+    <tr><td>MLP</td><td>Deslizante</td><td class="n">60 s</td><td class="n">3.613</td><td class="n">0,66</td></tr>
+  </table>
+  <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:44px;">
+    <div class="card">
+      <div class="num" style="font-size:52px;">8× mais tempo</div>
+      <p>para um ganho de 0,11 no F1 Macro da MLP com Janela Expandida em relação à Deslizante.</p>
+    </div>
+    <div class="card">
+      <div class="num" style="font-size:52px;">≈ 3× menos amostras</div>
+      <p>no maior treino da Janela Deslizante, que no LDA fica 0,02 abaixo da Janela Expandida no F1 Macro.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 10 · REVOCAÇÃO -->
+<section class="slide">
+  <div class="kicker">3 · Análise dos resultados</div>
+  <h2>Degradação da taxa de acerto por substância (MLP)</h2>
+  <table>
+    <tr><th>Revocação (% da classe real)</th><th class="n">Lote 2</th><th class="n">Lote 10 · Base</th><th class="n">Lote 10 · Expandida</th><th class="n">Lote 10 · Deslizante</th></tr>
+    <tr><td>Etanol</td><td class="n">57</td><td class="n">95</td><td class="n">78</td><td class="n">31</td></tr>
+    <tr><td>Etileno</td><td class="n">94</td><td class="n">49</td><td class="n">85</td><td class="n">82</td></tr>
+    <tr><td>Amônia</td><td class="n">2</td><td class="n">76</td><td class="n">83</td><td class="n">66</td></tr>
+    <tr><td>Acetaldeído</td><td class="n">3</td><td class="n">0</td><td class="n">32</td><td class="n">18</td></tr>
+    <tr class="perda"><td>Acetona</td><td class="n">74</td><td class="n">24</td><td class="n">96</td><td class="n">37</td></tr>
+    <tr class="perda"><td>Tolueno</td><td class="n">60</td><td class="n">12</td><td class="n">80</td><td class="n">14</td></tr>
+  </table>
+  <p style="margin-top:34px;">No Lote 2, as três estratégias compartilham o modelo treinado no Lote 1, que já não reconhece Amônia nem Acetaldeído (quase tudo vira Etanol). Acetona e Tolueno apresentam as maiores perdas; apenas a Janela Expandida os recupera no Lote 10. Os 95% do Etanol na Linha de Base refletem a atribuição de 55% de todas as amostras a essa classe.</p>
+</section>
+
+<!-- 11 · CONFUSÕES -->
+<section class="slide">
+  <div class="kicker">3 · Análise dos resultados</div>
+  <h2>Pares de gases mais confundidos no Lote 10</h2>
+  <div class="grid" style="grid-template-columns:600px 1fr;align-items:start;">
+    <div class="figura" style="height:780px;overflow:hidden;"><img src="../figuras/matrizes_confusao_mlp.png" alt="Matrizes de confusão da MLP nos Lotes 2 e 10" style="height:748px;width:auto;margin:0 auto;"></div>
+    <div>
+      <table>
+        <tr><th>Classe real</th><th>Predita como</th><th class="n">%</th><th>Modelo · estratégia</th></tr>
+        <tr><td>Acetaldeído</td><td>Etanol</td><td class="n">91</td><td>MLP · Base</td></tr>
+        <tr><td>Tolueno</td><td>Etanol</td><td class="n">87</td><td>MLP · Base</td></tr>
+        <tr><td>Tolueno</td><td>Acetona</td><td class="n">75</td><td>MLP · Deslizante</td></tr>
+        <tr><td>Tolueno</td><td>Acetaldeído</td><td class="n">73</td><td>LDA · Deslizante</td></tr>
+        <tr><td>Etanol</td><td>Acetaldeído</td><td class="n">67</td><td>LDA · Deslizante</td></tr>
+        <tr><td>Acetaldeído</td><td>Tolueno</td><td class="n">55</td><td>MLP · Expandida</td></tr>
+      </table>
+      <p style="margin-top:28px;">As confusões concentram-se entre Etanol, Acetaldeído, Tolueno e Acetona. No Lote 2, o modelo do Lote 1 já classificava 95% do Acetaldeído como Etanol (MLP) ou como Etileno (LDA), reflexo das apenas 30 amostras dessa classe no Lote 1.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 12 · O QUE NÃO DEU CERTO -->
+<section class="slide">
+  <div class="kicker">4 · O que não deu certo e lições aprendidas</div>
+  <h2>Técnicas avaliadas sem ganho de desempenho</h2>
+  <div class="grid" style="grid-template-columns:1fr 1.15fr;align-items:start;">
+    <div>
+      <table>
+        <tr><th>F1 Macro (LDA)</th><th class="n">Base</th><th class="n">Exp.</th><th class="n">Desl.</th></tr>
+        <tr class="hl"><td>Proposta (adotada)</td><td class="n">0,225</td><td class="n">0,665</td><td class="n">0,643</td></tr>
+        <tr><td>Up-sampling</td><td class="n">0,234</td><td class="n">0,661</td><td class="n">0,639</td></tr>
+        <tr><td>PCA 95%</td><td class="n">0,223</td><td class="n">0,623</td><td class="n">0,615</td></tr>
+        <tr><td>Remoção de outliers</td><td class="n">0,179</td><td class="n">0,610</td><td class="n">0,515</td></tr>
+        <tr><td>Sem correlação</td><td class="n">0,217</td><td class="n">0,770</td><td class="n">0,644</td></tr>
+        <tr><td>Corte 0,99</td><td class="n">0,136</td><td class="n">0,753</td><td class="n">0,662</td></tr>
+      </table>
+      <p class="nota" style="margin-top:20px;">Análise retrospectiva: o pipeline foi fixado previamente; selecioná-lo por estes resultados implicaria uso do teste.</p>
+    </div>
+    <div>
+      <div class="card" style="padding:20px 26px;margin-bottom:16px;"><p style="font-size:22px;"><b>Up-sampling: sem ganho consistente.</b> A replicação de amostras não acrescenta informação; a limitação decorre do deslocamento da distribuição, e não da proporção entre classes.</p></div>
+      <div class="card" style="padding:20px 26px;margin-bottom:16px;"><p style="font-size:22px;"><b>PCA: inferior nas três estratégias.</b> Retêm-se de 5 a 13 componentes (6 no Lote 1), cujas direções deixam de representar os lotes seguintes.</p></div>
+      <div class="card" style="padding:20px 26px;margin-bottom:16px;"><p style="font-size:22px;"><b>Remoção de outliers: a pior variação (0,515 na Deslizante).</b> Descarta em média 37% do treino na Janela Deslizante (até 69% no Lote 4); sob drift, parte dos outliers corresponde ao novo padrão.</p></div>
+      <div class="card" style="padding:20px 26px;"><p style="font-size:22px;"><b>Seleção por correlação: limiar restritivo.</b> Sem a seleção ou com corte 0,99, o F1 Macro sobe na Janela Expandida (0,770 e 0,753), mas o corte 0,99 cai na Linha de Base (0,136).</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 13 · SÍNTESE -->
+<section class="slide dark" style="display:flex;flex-direction:column;justify-content:center;">
+  <div class="kicker">4 · O que não deu certo e lições aprendidas</div>
+  <h1 style="font-size:64px;font-weight:700;line-height:1.2;margin:30px 0 70px;max-width:1450px;">A atualização dos dados de treinamento é mais determinante que a complexidade do modelo.</h1>
+  <div class="grid" style="grid-template-columns:1fr 1fr 1fr;gap:70px;">
+    <div><div class="num" style="font-size:60px;color:#f0a273;">0,23 → 0,67</div><p>F1 Macro do LDA com retreinamento pela Janela Expandida</p></div>
+    <div><div class="num" style="font-size:60px;color:#f0a273;">8×</div><p>tempo adicional da MLP com Janela Expandida, para um ganho de 0,11 no F1 Macro</p></div>
+    <div><div class="num" style="font-size:60px;color:#f0a273;">26 de 128</div><p>atributos mantidos no Lote 1 pelo limiar de 0,95; sem a seleção, o LDA com Janela Expandida chega a 0,77</p></div>
+  </div>
+</section>
+
+</body>
+</html>

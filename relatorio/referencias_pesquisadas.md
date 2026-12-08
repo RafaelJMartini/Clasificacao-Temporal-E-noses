@@ -2,6 +2,8 @@
 
 Referências levantadas para o relatório, com o que cada uma **de fato** sustenta. "Lida" significa que o texto foi conferido; "não lida" significa que só os dados bibliográficos foram confirmados. Antes de citar uma referência não lida, leia o trecho.
 
+**DOIs conferidos em 08/12/2026** (Crossref/DataCite): todos os DOIs deste arquivo existem e título, periódico, volume, número, páginas e ano batem. Inclui o dataset UCI (10.24432/C5RP6W, autor Alexander Vergara, 2012), Rodriguez-Lujan et al. 2014 (10.1016/j.chemolab.2013.10.012, Chemom. Intell. Lab. Syst. 130, 123–134) e as páginas do Zhang & Zhang (1790–1801). Correções: Gutierrez-Osuna & Nagle (1999) tem DOI 10.1109/3477.790446 e páginas **626–632** (não 631); Riani & Atkinson (2001) tem DOI 10.1198/106186001317114965.
+
 ## Métricas de desempenho (Seção 3)
 
 ### He & Garcia (2009) — LIDA (PDF via CAPES)
@@ -94,6 +96,12 @@ LIU, H.; CHU, R.; TANG, Z. Metal oxide gas sensor drift compensation using a two
 - Seção 3.2: "The features in the training and test datasets were scaled appropriately to [−1 1]." C e γ do SVM por "10-fold cross-validation" com grade, usando o mesmo intervalo de Vergara.
 - Treino/teste: "the first T datasets were used for training and subsequent datasets were used for testing" (T = 1..5; parecido com a JE, mas testa em todos os lotes seguintes); "the test datasets were not used in any way for training the classifiers."
 - Excluem o Tolueno ("data for toluene are lacking for nearly one year"); só 5 gases. Métrica: acurácia com IC de 95%; resultados só em figuras.
+- LIDO INTEIRO em 08/12/2026 (texto colado pelo usuário). Ensemble 2D (Seção 3.1, Algoritmo 2):
+  - 1ª dimensão: para cada lote S_t, k(k−1)/2 SVMs par a par (um contra um; 10 pares com 5 gases); peso w_ij = acurácia do par no lote mais recente S_T; os pares ponderados são combinados (acoplamento de Wu et al., r_ij → w_ij·r_ij, o mesmo do LibSVM) num SVM multiclasse f_t.
+  - 2ª dimensão: os T SVMs multiclasse f_1..f_T (um por lote) são combinados pelo Algoritmo 1 com peso l_t = acurácia de f_t em S_T, normalizado.
+  - Comparação (Fig. 2): SVM único e ANN única treinados só em S_T; ensembles 1D (pesos uniformes, Vergara [18], Wang [19], "MLP ensemble in Ref. [20]" = Amini et al.) e o 2D treinados em S_1..S_T, com pesos estimados em S_T.
+  - Seção 3.3–3.4: "pre-aging" (2 métodos) para estabilizar os pesos de 2ª dimensão. A variância dos pesos (Tabela 1) mede a estabilidade dos pesos, não o desempenho de classificação.
+  - Intervalo de 5 meses entre S9 e S10, com contaminação dos sensores.
 
 #### Liu & Tang (2013) — LIDO parcialmente (MDPI, aberto)
 LIU, H.; TANG, Z. Metal oxide gas sensor drift compensation using a dynamic classifier ensemble based on fitting. *Sensors*, v. 13, n. 7, p. 9160–9173, 2013. DOI: 10.3390/s130709160.
@@ -107,7 +115,7 @@ LIU, H.; TANG, Z. Metal oxide gas sensor drift compensation using a dynamic clas
 O log foi removido do pipeline em 07/12/2026. Estas referências ficam guardadas caso a decisão seja revertida.
 
 ### Gutierrez-Osuna & Nagle (1999) — LIDA
-GUTIERREZ-OSUNA, R.; NAGLE, H. T. A method for evaluating data-preprocessing techniques for odor classification with an array of gas sensors. *IEEE Transactions on Systems, Man, and Cybernetics, Part B: Cybernetics*, v. 29, n. 5, p. 626–631, 1999. (Conferir página final e DOI no IEEE Xplore.)
+GUTIERREZ-OSUNA, R.; NAGLE, H. T. A method for evaluating data-preprocessing techniques for odor classification with an array of gas sensors. *IEEE Transactions on Systems, Man, and Cybernetics, Part B: Cybernetics*, v. 29, n. 5, p. 626–632, 1999. DOI: 10.1109/3477.790446 (conferido no Crossref em 08/12/2026).
 
 - Seção I-B "Baseline Manipulation": "A fourth transformation is commonly cited, which is extracting the logarithm of the previous measures. However, it is not considered here since it is not related to the baseline value [...]"
 - Sustenta: o log é **comumente citado** no pré-processamento de matrizes de sensores de gás. **Não** sustenta que melhora o desempenho.
@@ -121,7 +129,7 @@ ZHENG, H.; PAIVA, A. R. Assessing machine learning approaches to address IoT sen
 - Sustenta: a faixa dinâmica dos atributos **deste dataset** é enorme e prejudica métodos baseados em média/covariância (caso do LDA). Serve de motivação para comprimir a escala, mas **não** mostra que o log resolve.
 
 ### Riani & Atkinson (2001) — LIDOS resumo, Introdução e Seção 2 (PDF do autor)
-RIANI, M.; ATKINSON, A. C. A unified approach to outliers, influence, and transformations in discriminant analysis. *Journal of Computational and Graphical Statistics*, v. 10, n. 3, p. 513–544, 2001. DOI: não impresso no PDF, buscar no site da revista. PDF: https://riani.unipr.it/pub/RAJCGS01.pdf
+RIANI, M.; ATKINSON, A. C. A unified approach to outliers, influence, and transformations in discriminant analysis. *Journal of Computational and Graphical Statistics*, v. 10, n. 3, p. 513–544, 2001. DOI: 10.1198/106186001317114965 (conferido no Crossref em 08/12/2026). PDF: https://riani.unipr.it/pub/RAJCGS01.pdf
 
 - p. 513: "Most statistical techniques for the analysis of multivariate data rely on the assumption of multivariate normality. In the majority of cases the results obtained by the standard application of these techniques are not robust to departures from this assumption."
 - p. 513: "The use of data transformations in discriminant analysis to achieve approximate multivariate normality was discussed by McLachlan (1992, sec. 6.3)".
