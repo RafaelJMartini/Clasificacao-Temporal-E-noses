@@ -37,7 +37,7 @@ Três abordagens são comparadas:
 
 Regras seguidas no código:
 
-- **Pré-processamento isolado:** normalização (escore-z), remoção de atributos constantes e seleção por correlação (corte 0,95) são ajustadas apenas com o treinamento de cada iteração e somente aplicadas ao teste (`ajustarPreProcessamento()` / `aplicarPreProcessamento()`).
+- **Pré-processamento isolado:** normalização (escore-z) e seleção por correlação (corte 0,95) são ajustadas apenas com o treinamento de cada iteração e somente aplicadas ao teste (`ajustarPreProcessamento()` / `aplicarPreProcessamento()`).
 - **Classes ausentes:** os Lotes 3, 4 e 5 não têm Tolueno; os rótulos de treinamento passam por `droplevels()` para o `caret` aceitar o treino na Janela Deslizante.
 - **Tuning sem vazamento:** a validação cruzada para estimar hiperparâmetros é feita estritamente dentro do conjunto de treinamento da iteração.
 - **Reprodutibilidade:** todas as rotinas aleatórias usam `set.seed()` com a semente definida no topo do script.
@@ -66,7 +66,8 @@ Com o LDA, o pipeline proposto é comparado a variações que alteram um único 
 ```
 .
 ├── main.r                 # Pipeline completo (carga, preparação, experimentos e resultados)
-├── Dataset/               # Arquivos batch1.dat ... batch10.dat (não versionada)
+├── requirements.R         # Instala os pacotes R necessários
+├── Dataset/               # Arquivos batch1.dat ... batch10.dat
 ├── figuras/               # Gráficos gerados pelo script
 ├── resultados/            # Matrizes de confusão (.rds) geradas pelo script
 └── README.md
@@ -78,8 +79,25 @@ As pastas `figuras/` e `resultados/` são criadas automaticamente na execução.
 
 ### 1. Requisitos
 
-- [R](https://cran.r-project.org/) (versão 4.x recomendada) e, de preferência, o [RStudio](https://posit.co/download/rstudio-desktop/).
-- Pacotes R: `caret`, `ggplot2`, `tictoc`, `corrplot`. O `caret` usa os pacotes `MASS` (LDA) e `nnet` (MLP), que acompanham a instalação padrão do R.
+- [R](https://cran.r-project.org/) (versão 4.x; testado com o R 4.6.1) e, de preferência, o [RStudio](https://posit.co/download/rstudio-desktop/).
+- Pacotes R:
+
+| Pacote | Uso no script | Versão testada |
+|---|---|---|
+| `caret` | pré-processamento, treino com validação cruzada e métricas | 7.0.1 |
+| `ggplot2` | gráficos | 4.0.3 |
+| `tictoc` | medição do tempo de treinamento | 1.2.1 |
+| `corrplot` | matriz de correlação | 0.95 |
+| `MASS` | LDA (chamado pelo `caret`) | 7.3.65 |
+| `nnet` | MLP (chamado pelo `caret`) | 7.3.20 |
+
+`MASS` e `nnet` já acompanham a instalação padrão do R. Para instalar o que faltar, execute o `requirements.R` na raiz do projeto:
+
+```r
+source("requirements.R")
+```
+
+ou instale manualmente:
 
 ```r
 install.packages(c("caret", "ggplot2", "tictoc", "corrplot"))
@@ -87,7 +105,7 @@ install.packages(c("caret", "ggplot2", "tictoc", "corrplot"))
 
 ### 2. Dados
 
-Baixe o dataset no [repositório da UCI](https://archive.ics.uci.edu/dataset/270/gas+sensor+array+drift+dataset) e coloque os 10 arquivos na pasta `Dataset/`, na raiz do projeto:
+Os 10 arquivos já estão no repositório, na pasta `Dataset/`. Caso não estejam, baixe o dataset no [repositório da UCI](https://archive.ics.uci.edu/dataset/270/gas+sensor+array+drift+dataset) e coloque-os na raiz do projeto assim:
 
 ```
 Dataset/batch1.dat

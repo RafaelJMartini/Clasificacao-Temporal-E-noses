@@ -5,9 +5,9 @@ Contexto e decisões do projeto **Classificação Temporal e Mitigação de Conc
 ## AO INICIAR UMA NOVA SESSÃO (fazer antes de qualquer outra coisa)
 
 Na primeira resposta da sessão, lembrar o usuário de:
-1. **Testar o código:** rodar o `main.r` inteiro no RStudio. O R não está instalado na máquina onde o Claude roda, então o script ainda não foi executado depois das mudanças de 07/12/2026 (G-mean, remoção do log, Q-Q plot).
-2. **Comparar as métricas** com `resultados/resultados_com_log_referencia.md` e ver se o desempenho caiu muito sem o log. Estimativa a partir do experimento "Sem log" antigo (só LDA): LB 0,351 → ~0,225; JE 0,676 → ~0,665; JD 0,704 → ~0,643. Para a MLP não há estimativa. O script não gera mais CSV (removido em 07/12/2026, não é pedido no enunciado): pedir ao usuário que cole a saída do console das médias por estratégia (seção 7) e do `resumoComplementar` (seção 7, experimentos complementares) para montar a comparação.
-3. **Conferir o ZV** (ver lembrete em "Pré-processamento").
+1. **Código já executado (07/12/2026)** com R 4.6.1 via `Rscript` (o R está instalado em `C:/Program Files/R/R-4.6.1/bin/Rscript.exe`; o Claude pode rodar o script). Sem erros. Pacotes: ver `requirements.R`.
+2. **Comparação com x sem log já feita (07/12/2026, semente 4561):** a versão com log reinserida reproduz exatamente `resultados/resultados_com_log_referencia.md`. Sem log (F1-M médio): LDA LB 0,351→0,225, JE 0,676→0,665, JD 0,704→0,643; MLP LB 0,382→0,287, JE 0,730→0,766, JD 0,671→0,657. **Decisão final do usuário (07/12/2026): o log fica FORA do script.** Não voltar a sugerir. Os números finais são os da versão sem log.
+3. **ZV verificado e removido do script (07/12/2026):** nenhum atributo é removido pelo `"zv"` em nenhum treino (LB, 9 JE, 9 JD); nenhum atributo tem desvio-padrão 0 nem é apontado pelo `nearZeroVar`.
 4. **Listar as pendências** da seção "Pendências conhecidas" no fim deste arquivo.
 
 ## Restrição sobre o uso de IA (ler antes de qualquer coisa)
@@ -37,7 +37,7 @@ Pesos: Script R 25% · Análise e fundamentação 15% · Relatório 25% · Anál
 1. **Proibido K-Fold tradicional ou divisão aleatória global** treino/teste. A divisão é sempre pelo número do lote, em ordem cronológica.
 2. **Pré-processamento isolado:** normalização, remoção de outliers, seleção de atributos, PCA etc. são *ajustados* só no treino de cada iteração e apenas *aplicados* ao teste.
 3. **Tuning sem vazamento:** validação cruzada interna somente sobre o treino da iteração.
-4. **Reprodutibilidade:** `set.seed(semente)` antes de toda rotina aleatória. **Semente atual no `main.r`: `4561`** (commitada pelo usuário). Os resultados antigos, o relatório e os slides foram gerados provavelmente com `98129`. A origem da 4561 é desconhecida (não é uma semente "comum").
+4. **Reprodutibilidade:** `set.seed(semente)` antes de toda rotina aleatória. **Semente definida pelo usuário: `4561`** (decisão de 07/12/2026). Rodando com 4561 e log, os números de referência (relatório/slides) são reproduzidos exatamente.
 
 ## Estrutura
 
@@ -62,10 +62,10 @@ Convenções do código: português, nomes em camelCase (`dadosTreinamento`, `ro
 - 13.910 amostras, sem valores ausentes. **Lotes 3, 4 e 5 não têm Tolueno** e o Lote 2 tem só 5 → `droplevels()` nos rótulos de treino (o caret não treina com classe vazia).
 
 ### Pré-processamento (pipeline final)
-1. **Remoção de variância zero + escore-z** (`preProcess(method = c("zv","center","scale"))`) ajustados no treino.
+1. **Escore-z** (`preProcess(method = c("center","scale"))`) ajustado no treino.
 2. **Seleção por correlação** `findCorrelation(cutoff = 0.95)` no treino normalizado. Motivo: 8 características por sensor são muito redundantes; colinearidade atrapalha a inversão da covariância do LDA. **Refeita no treino de cada iteração (por lote/janela), e não fixada no Lote 1:** com o drift a correlação entre sensores muda, e uma lista fixa poderia descartar atributos que deixam de ser redundantes nos lotes futuros. O usuário quer que isso seja destacado no texto do relatório que vai pedir depois.
-- **Transformação logarítmica foi REMOVIDA (decisão do usuário em 07/12/2026):** não foi vista em aula e pareceria suspeita. Não reintroduzir log, Box-Cox, YeoJohnson nem cálculo de assimetria, e não sugerir isso no texto, a menos que o usuário peça. Referências para justificar o log, caso ele volte, estão em `relatorio/referencias_pesquisadas.md` (Gutierrez-Osuna & Nagle 1999 foi lida: diz que o log é "commonly cited" em e-noses). A figura `transformacao_log.png` e a configuração "Sem log" dos experimentos complementares também saíram.
-- **LEMBRETE (verificar na próxima execução): variância zero (`"zv"`).** O usuário quer saber se algum atributo é de fato removido pelo `"zv"` em alguma iteração. Conferir no console os atributos listados em `parametros$normalizacao$method$remove` (objeto do `preProcess`) em cada iteração, e o `semVariancia(dadosLote1)` da seção 2.5. Lembrar o usuário disso quando ele for rodar o script.
+- **Transformação logarítmica foi REMOVIDA (decisão do usuário em 07/12/2026, confirmada como definitiva após a comparação e a busca bibliográfica):** não foi vista em aula e pareceria suspeita. Não reintroduzir log, Box-Cox, YeoJohnson nem cálculo de assimetria, e não sugerir isso no texto, a menos que o usuário peça. Referências para justificar o log, caso ele volte, estão em `relatorio/referencias_pesquisadas.md` (Gutierrez-Osuna & Nagle 1999 foi lida: diz que o log é "commonly cited" em e-noses). A figura `transformacao_log.png` e a configuração "Sem log" dos experimentos complementares também saíram.
+- **Variância zero (`"zv"`) REMOVIDO do script (decisão do usuário em 07/12/2026):** verificado que não removia nenhum atributo em nenhuma iteração. O `semVariancia()` da seção 2.5 (análise exploratória) continua no código.
 - Tudo isso encapsulado em `ajustarPreProcessamento()` (recebe só treino) e `aplicarPreProcessamento()` (apenas aplica). **Qualquer novo passo de pré-processamento deve entrar nessas funções**, nunca ser ajustado sobre `dados` inteiro.
 
 ### Análise exploratória
@@ -97,7 +97,7 @@ Com LDA (`trainControl(method="none")`), variando um item por vez: Sem correlaç
 - Remoção de outliers descartada: elimina até ~52% de um lote; boa parte dos "outliers" é o próprio drift.
 
 ## Principais resultados (para referência ao mexer no código)
-**DESATUALIZADOS:** os números abaixo são da versão com transformação log e semente 98129. Após remover o log, tudo precisa ser re-executado e o relatório/slides atualizados.
+**Versão COM log, semente 4561** (reproduzida em 07/12/2026). Os números finais são os da versão SEM log (ver item 2 do topo); relatório/slides precisam ser atualizados com eles.
 F1-M médio nos 9 lotes de teste: LB 0,35 (LDA) / 0,38 (MLP); JE 0,68 / **0,73**; JD **0,70** / 0,67. MLP+JE é a melhor, mas ~7× mais tempo de treino que JD. Classes mais afetadas: Acetona e Tolueno (e Acetaldeído sempre fraco); Etileno e Amônia mais robustos. Eta² dentro de cada lote não cai: as classes continuam separáveis, mas mudam de lugar → retreinar funciona.
 
 ## Pendências conhecidas
@@ -105,8 +105,6 @@ F1-M médio nos 9 lotes de teste: LB 0,35 (LDA) / 0,38 (MLP); JE 0,68 / **0,73**
 - O cabeçalho do relatório ainda tem placeholders `[NOME DO INTEGRANTE …]` e `[Instituição / Curso / Disciplina]`.
 - README diz que `Dataset/` não é versionada, mas os `.dat` estão commitados.
 - `relatorio/~$...docx` é arquivo de lock do Word — não commitar.
-- **Rodar o `main.r`** e comparar com `resultados/resultados_com_log_referencia.md` (ver topo deste arquivo).
-- **Decidir a semente** (`4561` no código x `98129` dos resultados antigos) antes de gerar os números finais.
 - **Atualizar relatório e slides** depois da nova execução: todos os números mudam (resumo, Tabelas 5, 6 e 7, Seções 5, 6, 9, 10). Remover do texto tudo sobre a transformação log (Eq. 5, Seção 5, Tabela 7, "o que não deu certo").
 - **Seção 3 do relatório** (revisão feita em 07/12/2026): faltava definir o G-mean (texto + fórmula + sigla); "autor" → "autores" do dataset, que é a ref. [1] (Vergara), não [2]; quebrar frases emendadas por vírgula; "G-means" → "G-mean"; deixar claro que quem dá peso igual às classes é o F1-M; recolocar a frase que define C, N, TP, FP, FN e o parágrafo de siglas. As fórmulas em formato texto/Unicode já foram passadas ao usuário.
 - **Conferir a numeração das referências** no relatório (na lista antiga, [3] = Romain & Nicolas, [8] = Sokolova).

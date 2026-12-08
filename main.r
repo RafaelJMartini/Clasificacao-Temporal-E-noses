@@ -459,7 +459,6 @@ rm(dfNormalidade, atributo)
 # 3.1 FUNÇÕES DE PRÉ-PROCESSAMENTO
 
 # Estima os parâmetros do pré-processamento APENAS com o treinamento:
-#   - remoção dos atributos sem variância ("zv")
 #   - normalização escore-z (média e desvio padrão)
 #   - lista de atributos fortemente correlacionados a eliminar (corte = NA
 #     desliga a seleção)
@@ -468,13 +467,13 @@ rm(dfNormalidade, atributo)
 ajustarPreProcessamento = function(dadosTreinamento, corte = 0.95, pca = FALSE) {
   if (pca) {
     normalizacaoParametros = preProcess(dadosTreinamento,
-                                        method = c("zv", "center", "scale",
-                                                   "pca"), thresh = 0.95)
+                                        method = c("center", "scale", "pca"),
+                                        thresh = 0.95)
     return(list(normalizacao = normalizacaoParametros, atributos = NULL))
   }
 
   normalizacaoParametros = preProcess(dadosTreinamento,
-                                      method = c("zv", "center", "scale"))
+                                      method = c("center", "scale"))
   dadosTreinamento = predict(normalizacaoParametros, dadosTreinamento)
 
   atributosMantidos = names(dadosTreinamento)

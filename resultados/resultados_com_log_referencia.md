@@ -2,7 +2,7 @@
 
 Números da versão anterior do pipeline (log com sinal + escore-z + seleção por correlação 0,95), copiados do relatório (Tabelas 5, 6 e 7) e da apresentação. Servem apenas para comparar com a nova execução **sem** o log.
 
-- Semente provável: `98129` (commit `409a8b8`).
+- Semente: `4561` (re-executado em 07/12/2026 com log e semente 4561, os números abaixo se reproduzem exatamente).
 - O G-mean ainda não existia nesta versão.
 
 ## Média ± desvio-padrão nos 9 lotes de teste (Tabela 5)

@@ -57,6 +57,30 @@ GUTIERREZ-OSUNA, R.; NAGLE, H. T. A method for evaluating data-preprocessing tec
 - Seção I-B "Baseline Manipulation": "A fourth transformation is commonly cited, which is extracting the logarithm of the previous measures. However, it is not considered here since it is not related to the baseline value [...]"
 - Sustenta: o log é **comumente citado** no pré-processamento de matrizes de sensores de gás. **Não** sustenta que melhora o desempenho.
 
+### Zheng & Paiva (2021) — LIDA a Seção 4 (arXiv, mesmo dataset)
+ZHENG, H.; PAIVA, A. R. Assessing machine learning approaches to address IoT sensor drift. *arXiv preprint* arXiv:2109.04356, 2021. DOI: 10.48550/arXiv.2109.04356. (Conferir se foi publicado em evento/periódico.)
+
+- **Não usa log.** Normaliza cada atributo pelo mínimo e máximo do Lote 1 (intervalo [0, 1] no Lote 1).
+- Seção 4: "the data still had tremendous dynamic range variations, with features values in batch 2 as low as -57.8 and as high as 2624 in the extreme. Large dynamic range values are known to generally create challenges for methods based on the data's second-order statistics".
+- Testaram LDA e a regressão logística foi melhor.
+- Sustenta: a faixa dinâmica dos atributos **deste dataset** é enorme e prejudica métodos baseados em média/covariância (caso do LDA). Serve de motivação para comprimir a escala, mas **não** mostra que o log resolve.
+
+### Riani & Atkinson (2001) — LIDOS resumo, Introdução e Seção 2 (PDF do autor)
+RIANI, M.; ATKINSON, A. C. A unified approach to outliers, influence, and transformations in discriminant analysis. *Journal of Computational and Graphical Statistics*, v. 10, n. 3, p. 513–544, 2001. DOI: não impresso no PDF, buscar no site da revista. PDF: https://riani.unipr.it/pub/RAJCGS01.pdf
+
+- p. 513: "Most statistical techniques for the analysis of multivariate data rely on the assumption of multivariate normality. In the majority of cases the results obtained by the standard application of these techniques are not robust to departures from this assumption."
+- p. 513: "The use of data transformations in discriminant analysis to achieve approximate multivariate normality was discussed by McLachlan (1992, sec. 6.3)".
+- p. 515: "transformations of the data can be used to help satisfy the assumptions of normality and of equality of covariance matrices. If the assumptions are not satisfied [...] the probability of misallocation may significantly increase."
+- p. 516: no exemplo simulado, a transformação correta reduz em três vezes a probabilidade média de erro de classificação do LDA.
+- Trata da família Box-Cox (o log é o caso λ = 0), com λ **estimado** por máxima verossimilhança e dados **positivos**. Não trata do log com sinal.
+- Sustenta: transformar para aproximar a normalidade é prática estabelecida na análise discriminante e pode reduzir o erro. **Não** recomenda o log especificamente.
+- McLachlan, G. J. *Discriminant Analysis and Statistical Pattern Recognition*. Wiley, 1992, Seção 6.3 — NÃO LIDO (citado por Riani & Atkinson).
+
+### Busca de 07/12/2026: log no Gas Sensor Array Drift Dataset
+Nenhum artigo revisado por pares que aplique log aos 128 atributos deste dataset foi encontrado. Apareceram apenas projetos no GitHub (não citáveis). Candidatos ainda não lidos para a justificativa geral em narizes eletrônicos:
+- GUTIERREZ-OSUNA, R. Pattern analysis for machine olfaction: a review. *IEEE Sensors Journal*, v. 2, n. 3, p. 189–202, 2002. DOI: 10.1109/JSEN.2002.800688. Conferir se a seção de pré-processamento fala do log.
+- Resposta de sensores MOS segue lei de potência (R = a·C^n, linear em escala log-log): justificativa física para o log. Exemplo de referência teórica encontrada (não lida): "A theoretical investigation of the power-law response of metal oxide semiconductor gas sensors I: Schottky barrier control", *Sensors and Actuators B* (ScienceDirect PII S0925400517316192).
+
 ### John & Draper (1980) — NÃO LIDA
 JOHN, J. A.; DRAPER, N. R. An alternative family of transformations. *Journal of the Royal Statistical Society, Series C (Applied Statistics)*, v. 29, n. 2, p. 190–197, 1980. DOI: 10.2307/2986305.
 - Transformação de módulo; `sign(x)·log(1+|x|)` seria o caso λ = 0 (segundo fontes secundárias, conferir no artigo via JSTOR/CAPES).
