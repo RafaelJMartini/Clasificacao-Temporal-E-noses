@@ -11,7 +11,7 @@ Na primeira resposta da sessão, lembrar o usuário de:
 4. **Normalização mín.–máx. [−1, 1] testada e descartada (07/12/2026):** ver "Pré-processamento".
 5. **Listar as pendências** da seção "Pendências conhecidas" no fim deste arquivo.
 
-Na sessão de 07/12/2026 o usuário pediu e recebeu de IA: reescrita simplificada de uma frase da Seção 5 (colinearidade), notas em tópicos dos 5 artigos da Seção 4, a tabela de 4 colunas e um rascunho de parágrafo de comparação crítica. Na sessão de 08/12/2026: revisão das Seções 1–5 (apontamentos de fatos e ortografia), referências [1]–[3] no formato ACM, tópicos sobre o ensemble 2D do Liu, Chu & Tang, tópicos com os números novos da Seção 6 e da PCA, e os **slides refeitos por IA** (texto e números). Sempre que isso acontecer, lembrar que o usuário deve reescrever com as próprias palavras e **declarar o uso na Declaração de IA**. Preferir entregar **tópicos com fatos e citações** em vez de prosa pronta.
+Na sessão de 07/12/2026 o usuário pediu e recebeu de IA: reescrita simplificada de uma frase da Seção 5 (colinearidade), notas em tópicos dos 5 artigos da Seção 4, a tabela de 4 colunas e um rascunho de parágrafo de comparação crítica. Na sessão de 08/12/2026: revisão das Seções 1–5 (apontamentos de fatos e ortografia), referências [1]–[3] no formato ACM, tópicos sobre o ensemble 2D do Liu, Chu & Tang, tópicos com os números novos da Seção 6 e da PCA, e os **slides refeitos por IA** (texto e números). Ainda em 08/12, a pedido do usuário: texto corrido da Seção 4 a partir dos tópicos dele, e as **Seções 7, 8, 9 e 10 geradas por IA** (o usuário vai reescrever as Seções 6, 9 e 10). Sempre que isso acontecer, lembrar que o usuário deve reescrever com as próprias palavras e **declarar o uso na Declaração de IA**. Preferir entregar **tópicos com fatos e citações** em vez de prosa pronta.
 
 O relatório termina com a seção obrigatória "Declaração de Uso de Inteligência Artificial" (modelo no enunciado).
 
@@ -128,19 +128,35 @@ Notas completas, citações literais e BibTeX em `relatorio/referencias_pesquisa
 - Onde procurar artigos: Periódicos CAPES (CAFe/UCS), Google Scholar ("Citado por" do Vergara 2012), MDPI Sensors, arXiv, Semantic Scholar/Connected Papers.
 
 ## Pendências conhecidas
-(Atualizado em 08/12/2026.)
-- O relatório do repositório está em **Word (.docx)**, mas o enunciado exige **LaTeX com template ACM**. O relatório real está num Google Docs; a versão final precisa sair no template ACM antes de 13/12 (conferir 8–12 páginas).
+(Atualizado em 08/12/2026. O `.md` na raiz reflete o Google Docs do usuário nessa data: Seções 1–10 completas, **15 páginas no Docs**.)
+
+### Reescrita (o usuário vai reescrever com as próprias palavras)
+- **Seção 6 (análise exploratória):** ainda tem números da escala log: η² mediano "0,30 → 0,31" (certo: 0,29 → 0,34), top 10 "0,80 → 0,30" (certo: 0,72 → 0,38), outliers "2,7% a 52%" e "1,5% a 52%" (certo: 23,7%–68,9% pelo próprio lote; 25,5%–92,5% pelos limites do Lote 1), pares |r| > 0,95 "308 a 858" (certo: 297 a 850). Figuras 2 e 3 têm numeração repetida com a Seção 5; a "Eq. 7" está vazia no MD. Ver "Análise exploratória" acima.
+- **Seção 9 (resultados):** texto gerado por IA em 08/12. Problemas no MD: placeholders "[Figura: baseline_degradacao.png]", "[Figura: f1_por_classe.png]", "[Figura: deslocamento_medias.png]", "[Figura: discriminacao_lotes.png]" ainda no texto; tabela dos experimentos com dois rótulos ("Tabela E" e "Tabela 7"); **falta a subseção de comparação com a literatura** (o enunciado pede; a Conclusão já cita os números: LB 30,6%/43,0% x 38,9% de Vergara; JD 67,6%/71,0% x 68,0%; MLP JE 79,3% x ≈80% do ensemble; DAELM 91,9% usa rótulos do teste).
+- **Seção 10 (conclusão):** texto gerado por IA em 08/12.
+
+### Diminuir o relatório (15 páginas no Docs; limite 12, e o ACM tende a manter ou aumentar)
+Sugestões, da maior para a menor economia:
+1. **Tabela 4 (Seção 8) repete a Tabela 1 (Seção 2):** remover e citar a Tabela 1 (a Tabela 4 ainda tem erro: total do Lote 2 = 1.244, não 1224). ≈ 1/3 de página.
+2. **Figura 1 (Seção 2, duas imagens) repete a Tabela 1:** manter só a tabela ou só uma das imagens. ≈ 1/2 página.
+3. **Figura 3 da Seção 6 (PCA, duas imagens):** remover; as figuras de PCA estão espremidas (ver "Análise exploratória") e a PCA já aparece em "o que não deu certo". ≈ 1/2 página.
+4. **Seção 9, Figuras 4–6 (ACC, F1-M, GM):** manter F1-M e GM lado a lado e citar a ACC só no texto. Não acrescentar as figuras dos placeholders: apontar para as da Seção 6 ou tirar a menção. ≈ 1/2 página.
+5. **Seção 4:** os parágrafos por artigo repetem a Tabela 2; reduzir cada um a 1–2 linhas com o que a tabela não mostra (pré-processamento, CV, exclusão do Tolueno). ≈ 1/2 página.
+6. **Seção 5:** "Desbalanceamento" e "Outliers" repetem os experimentos complementares da Seção 9; deixar uma frase remetendo à Seção 9 e tirar a Figura 3 (outliers) ou a Figura 2 (ΔR dos 16 sensores). ≈ 1/3 de página.
+7. **Tabela 5 (treino acumulado da JE):** reduzir às colunas k, teste, Tolueno e total. ≈ 1/6 de página.
+8. **Repetições de texto:** a Discussão da Seção 9 repete os números da Seção 6 (deslocamento, η²), e a Conclusão repete a Seção 9; o item "Normalização mín.–máx." da Seção 9 não aparece em outro lugar e pode sair.
+9. **No LaTeX:** `\setcopyright{none}` e `\settopmatter{printacmref=false}` (se o professor permitir), matrizes de confusão e figuras por lote como `subfigure` lado a lado, `\small` nas tabelas.
+
+### Outras
+- **Conversão para LaTeX (template ACM Journals, Overleaf):** o usuário vai mandar o relatório pronto para o Claude converter. Conferir 8–12 páginas.
+- **Seção 3:** falta a frase que define C (classes presentes no lote de teste), N, TP, FP, FN; erro de digitação "uma classe presente com revocação 0 para o G-mean ser 0" (→ "faz o G-mean ser 0"). Os itens "[2]→[4]" e "como sugere [3]" já foram corrigidos.
+- **Seção 7:** o MD não tem as fórmulas (o enunciado pede "formulário matemático"); as fórmulas em LaTeX foram entregues em 08/12 (discriminante da LDA, estimadores, MLP com softmax, entropia + decay). Referência sugerida: Hastie, Tibshirani & Friedman (ESL), páginas não conferidas.
+- **Referências:** a [2] agora é Gama et al. 2014 (Rodriguez-Lujan saiu). Gama: Crossref confirmou DOI, volume, número, páginas e ano; "Article 44" e "April 2014" não conferidos.
+- **Figuras de PCA:** decidir se aplica `coord_cartesian` + centroides pela mediana (ver "Análise exploratória"). Só dá para regenerar no PC com R. Se a Figura 3 da Seção 6 sair (sugestão 3 acima), deixa de ser necessário.
 - `relatorio/~$...docx` é arquivo de lock do Word — não commitar.
-- **Atualizar o relatório** com os resultados finais (seção "Principais resultados"): resumo, Tabelas 5, 6 e 7, Seções 9 e 10. Remover do texto tudo sobre a transformação log (Eq. 5, Tabela 7, "o que não deu certo").
-- **Seção 6 do relatório (análise exploratória): EM ABERTO.** O usuário vai reescrever com os números sem log (ver "Análise exploratória" acima). Também renumerar as Figuras 2 e 3 (repetidas com a Seção 5) e conferir a "Eq. 7".
-- **Seção 3 do relatório:** ainda falta a frase que define C (classes presentes no lote de teste), N, TP, FP, FN; trocar "[2]" por "[4]" na acurácia por lote (quem a reporta é o Vergara 2012); "como sugere [3]" exagera o He & Garcia (ele apresenta o G-mean, não recomenda).
-- **Texto sobre a seleção por correlação: EM ABERTO.** Destacar que é refeita em cada lote/janela e por quê (o drift muda a correlação). O usuário vai pedir.
-- **Figuras de PCA:** decidir se aplica `coord_cartesian` + centroides pela mediana (ver "Análise exploratória"). Só dá para regenerar no PC com R.
-- **Declaração de IA:** incluir os usos de 07/12 e 08/12 (ver "Restrição sobre o uso de IA").
 - Commitar as mudanças de 07/12 e 08/12/2026 (main.r sem ZV, requirements.R, README, CLAUDE.md, referencias_pesquisadas.md, figuras regeneradas, apresentacao.html e o PDF novo dos slides) quando o usuário pedir.
-- Limitações já reconhecidas no relatório: uma única semente, grade de hiperparâmetros pequena, sem teste estatístico, corte de correlação fixo.
 
 ### Concluídas em 08/12/2026
 - **Slides refeitos** sem log e com os números finais (`relatorio/apresentacao.html` → `Apresentacao_Concept_Drift_E-nose.pdf`, 12 slides). Pedidos do usuário depois: título "Classificação Temporal e Mitigação de Concept Drift em Sensores de Gás"; roteiro removido; "Questão investigada" removida do slide dos classificadores; no slide de revocação, sem "(maior queda)", com Acetona e Tolueno destacados em outra cor (`tr.perda`). Números por lote calculados do `.rds`; tempos do CLAUDE.md. Mudanças em relação aos antigos: sem o card do log; G-mean na tabela do slide 8; coluna de memória removida (não dava para recalcular sem o R; o card "4× menos memória" virou "≈ 3× menos amostras"); a figura do slide 6 trocou `pca_lotes.png` (ilegível sem log) por `deslocamento_medias.png`; linha "Sem log" tirada dos experimentos complementares; PCA retém 5–13 componentes (6 no Lote 1); remoção de outliers descarta em média 37% do treino na JD.
-- **Seção 4** revisada pelo usuário; **Seção 5** com os números certos; referências [1]–[3] no formato ACM; DOIs conferidos.
+- **Seção 4** revisada pelo usuário (fatos dos artigos — kernel do Zhao, ELM de 1000 neurônios do Zhang & Zhang, MLP e DWF do Liu & Tang — conferidos numa sessão em outro PC, segundo o usuário); **Seção 5** com os números certos (a seleção por correlação refeita a cada iteração já está no texto); **Seção 8** colada pelo usuário; referências [1]–[3] no formato ACM; DOIs conferidos.
 - Placeholders do cabeçalho: não se aplicam (o relatório do repositório é só base).
