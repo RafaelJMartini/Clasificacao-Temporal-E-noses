@@ -148,6 +148,7 @@ Sugestões, da maior para a menor economia:
 9. **No LaTeX:** `\setcopyright{none}` e `\settopmatter{printacmref=false}` (se o professor permitir), matrizes de confusão e figuras por lote como `subfigure` lado a lado, `\small` nas tabelas.
 
 ### Outras
+- **Refazer os slides no formato (template) da UCS:** pedido do usuário em 08/12/2026. Hoje os slides saem de `relatorio/apresentacao.html` com visual próprio; pedir ao usuário o modelo da UCS (arquivo .pptx/.pdf ou cores, logo e layout) antes de refazer. Manter o conteúdo atual (12 slides). Apresentação em 09/12.
 - **Conversão para LaTeX (template ACM Journals, Overleaf):** o usuário vai mandar o relatório pronto para o Claude converter. Conferir 8–12 páginas.
 - **Seção 3:** falta a frase que define C (classes presentes no lote de teste), N, TP, FP, FN; erro de digitação "uma classe presente com revocação 0 para o G-mean ser 0" (→ "faz o G-mean ser 0"). Os itens "[2]→[4]" e "como sugere [3]" já foram corrigidos.
 - **Seção 7:** o MD não tem as fórmulas (o enunciado pede "formulário matemático"); as fórmulas em LaTeX foram entregues em 08/12 (discriminante da LDA, estimadores, MLP com softmax, entropia + decay). Referência sugerida: Hastie, Tibshirani & Friedman (ESL), páginas não conferidas.
