@@ -1,0 +1,489 @@
+%% Relatório no template ACM (acmart), mesmas opções do exemplo do professor
+%% (acmmanuscript.tex). Para testar sem a numeração de linhas, troque a linha
+%% abaixo por: \documentclass[manuscript,screen]{acmart}
+\documentclass[manuscript,screen,review]{acmart}
+
+\usepackage[brazilian]{babel}
+\usepackage{subcaption}
+\usepackage{float} % [H]: mantém as figuras e tabelas da Seção 9 na ordem do texto
+
+%% Sem bloco de copyright, sem "ACM Reference Format" e sem datas de recebimento
+\setcopyright{none}
+\settopmatter{printacmref=false}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+
+%% Referências mais compactas (fonte menor e menos espaço entre os itens)
+\renewcommand{\bibfont}{\footnotesize}
+\setlength{\bibsep}{1pt}
+
+\AtBeginDocument{%
+  \providecommand\BibTeX{{%
+    Bib\TeX}}}
+
+\begin{document}
+
+\title{Classificação Temporal e Mitigação de Concept Drift em Sensores de Gás}
+
+\author{Rafael João Martini}
+\affiliation{%
+  \institution{Universidade de Caxias do Sul}
+  \city{Caxias do Sul}
+  \country{Brasil}}
+
+\renewcommand{\shortauthors}{Martini}
+
+\maketitle
+
+%% =====================================================================
+\section{Introdução}
+\label{sec:introducao}
+
+Sistemas de sensoriamento químico baseados em matrizes de sensores, conhecidos como narizes eletrônicos (\textit{e-noses}), são usados em controle de qualidade de alimentos, monitoramento ambiental e detecção de vazamentos de gases tóxicos. Em sensores semicondutores de óxido metálico (MOS), o contato do gás com a superfície aquecida altera a resistência elétrica do sensor, e o conjunto das respostas dos sensores forma uma ``impressão digital'' da substância, que é reconhecida por um classificador.
+
+Esses sensores, porém, não são estáveis. O aquecimento contínuo acima de 300~\textdegree C, as variações de umidade e temperatura alteram a resposta ao longo de meses. Esse fenômeno é um caso de \textit{concept drift}: a distribuição conjunta dos atributos e das classes muda com o tempo. Na prática, um modelo calibrado no primeiro mês passa a errar de forma crescente, e recalibrar o equipamento com amostras rotuladas de todos os gases é caro e demorado.
+
+O objetivo deste trabalho é propor e avaliar, em R, um pipeline para classificação contínua de gases sob degradação temporal: quantificamos o deslocamento das distribuições entre os lotes, medimos a degradação de um modelo que não foi retreinado e comparamos duas estratégias de retreinamento por \textit{forward chaining}, Janela Expandida e Janela Deslizante, com LDA e MLP.
+
+%% =====================================================================
+\section{Base de Dados}
+\label{sec:base}
+
+Foi utilizado o \href{https://archive.ics.uci.edu/dataset/224/gas+sensor+array+drift+dataset}{Gas Sensor Array Drift Dataset}, disponível no UCI Machine Learning Repository~\cite{vergara2012dataset}. As medições foram feitas com uma matriz de 16 sensores entre janeiro de 2007 e fevereiro de 2011 (36 meses) e organizadas cronologicamente em 10 lotes: o Lote 1 reúne os meses 1 e 2, e o Lote 10 corresponde apenas ao mês 36. A base possui 13.910 amostras e 6 classes: Etanol (2.565), Etileno (2.926), Amônia (1.641), Acetaldeído (1.936), Acetona (3.009) e Tolueno (1.833). Não há valores ausentes.
+
+A Tabela~\ref{tab:amostras} e a Figura~\ref{fig:distribuicao} mostram a distribuição das classes por lote. Os lotes variam de 161 a 3.613 amostras e são desbalanceados: o Lote 2 tem 5 amostras de Tolueno, os Lotes 3 a 5 nenhuma, e só o Lote 10 é balanceado.
+
+\begin{table}[htbp]
+  \caption{Número de amostras por classe em cada lote.}
+  \label{tab:amostras}
+  \small
+  \begin{tabular}{lccccccc}
+    \toprule
+    Lote & Etanol & Etileno & Amônia & Acetaldeído & Acetona & Tolueno & Total \\
+    \midrule
+    1  & 90    & 98    & 83    & 30    & 70    & 74    & 445    \\
+    2  & 164   & 334   & 100   & 109   & 532   & 5     & 1.244  \\
+    3  & 365   & 490   & 216   & 240   & 275   & 0     & 1.586  \\
+    4  & 64    & 43    & 12    & 30    & 12    & 0     & 161    \\
+    5  & 28    & 40    & 20    & 46    & 63    & 0     & 197    \\
+    6  & 514   & 574   & 110   & 29    & 606   & 467   & 2.300  \\
+    7  & 649   & 662   & 360   & 744   & 630   & 568   & 3.613  \\
+    8  & 30    & 30    & 40    & 33    & 143   & 18    & 294    \\
+    9  & 61    & 55    & 100   & 75    & 78    & 101   & 470    \\
+    10 & 600   & 600   & 600   & 600   & 600   & 600   & 3.600  \\
+    \midrule
+    Total & 2.565 & 2.926 & 1.641 & 1.936 & 3.009 & 1.833 & 13.910 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.6\linewidth]{figuras/distribuicao_classes_lote.png}
+  \caption{Distribuição das classes por lote.}
+  \Description{Gráfico de barras com o número de amostras de cada classe, agrupado por classe e colorido por lote.}
+  \label{fig:distribuicao}
+\end{figure}
+
+Cada amostra tem 128 atributos numéricos contínuos: os 16 sensores geram, cada um, 8 características extraídas da curva de resistência durante a exposição ao gás, todas do tipo numérico contínuo: a variação da resistência em estado estacionário, absoluta ($\Delta R$) e normalizada ($\|\Delta R\|$), e o máximo e o mínimo da média móvel exponencial nas fases de subida (EMAi) e de recuperação (EMAd) do sinal. O atributo V$j$ corresponde ao sensor $\lceil j/8 \rceil$ e à característica $((j-1) \bmod 8)+1$. As únicas variáveis categóricas são a classe (6 níveis, variável alvo) e o lote (ordinal, de 1 a 10), cujas distribuições estão na Figura~\ref{fig:distribuicao}.
+
+%% =====================================================================
+\section{Avaliação de Desempenho}
+\label{sec:avaliacao}
+
+Uma das métricas usadas pelos próprios autores do dataset foi a acurácia por lote de teste~\cite{vergara2012chemical}, além disso consideramos importante o uso de outra métrica devido à sensibilidade ao desbalanceamento.
+
+Como os lotes desta base são muito desbalanceados (Tabela~\ref{tab:amostras}), buscamos usar uma F-measure para não depender somente da acurácia, adotamos o F1-Score Macro e o F1 por classe, que dá o mesmo peso a todas as classes, além disso usamos G-mean como apresenta~\cite{he2009learning} em um problema multiclasse desbalanceado.
+
+\textbf{Acurácia (ACC)}: fração das amostras classificadas corretamente. Varia de 0 a 1, quanto maior, melhor.
+\begin{equation}
+  \mathrm{ACC} = \frac{\sum_{c \in C} TP_c}{N}
+\end{equation}
+
+\textbf{Precisão ($P_c$) e revocação ($R_c$)}: a precisão é a fração das predições da classe \textit{c} que estão corretas, a revocação é a fração das amostras da classe \textit{c} que foram reconhecidas.
+\begin{equation}
+  P_c = \frac{TP_c}{TP_c + FP_c}, \qquad R_c = \frac{TP_c}{TP_c + FN_c}
+\end{equation}
+
+\textbf{F1 por classe (F1$_c$)}: média harmônica entre precisão e revocação. Só é alto quando as duas são altas, por isso penaliza tanto classes ``esquecidas'' quanto classes usadas como destino de muitos erros.
+\begin{equation}
+  \mathrm{F1}_c = \frac{2 \cdot P_c \cdot R_c}{P_c + R_c}
+\end{equation}
+
+\textbf{F1-Score Macro (F1-M)}: média simples do F1 das classes presentes no lote de teste. Classes ausentes no lote de teste (Tolueno nos Lotes 3 a 5) não entram na média, classes presentes e nunca acertadas entram com F1 = 0. Um F1-M muito abaixo da ACC indica que o acerto está concentrado nas classes majoritárias.
+\begin{equation}
+  \mathrm{F1\text{-}M} = \frac{1}{|C|} \sum_{c \in C} \mathrm{F1}_c
+\end{equation}
+
+\textbf{G-mean (GM):} média geométrica da revocação das classes presentes no lote de teste~\cite{he2009learning}. Essa métrica atua no intervalo de 0 a 1, com 1 sendo a melhor pontuação, Diferente do F1-Score Macro, uma classe presente com revocação 0, faz o G-mean ser 0, por isso ele indica quando o modelo deixa de reconhecer algum gás.
+\begin{equation}
+  \mathrm{GM} = \Big( \prod_{c \in C} R_c \Big)^{1/|C|}
+\end{equation}
+
+\textbf{Siglas:} ACC, F1\textit{c}, F1-M, LB (Linha de Base), GM, JE (Janela Expandida), JD (Janela Deslizante), LDA e MLP.
+
+%% =====================================================================
+\section{Referencial Bibliográfico}
+\label{sec:referencial}
+
+\textbf{Vergara et al.:} Escalam os atributos para $[-1, 1]$ e não mencionam seleção de atributos nem tratamento de outliers. A classificação é feita com um SVM multiclasse, com os hiperparâmetros escolhidos por validação cruzada de 10 folds. São avaliados dois esquemas: treino fixo no Lote 1 com teste nos Lotes 2 a 10, e treino no lote $K-1$ com teste no lote $K$. O ensemble combina os SVMs dos Lotes 1 a $K-1$ e é testado no lote $K$. A métrica utilizada é a acurácia.
+
+\textbf{Zhang e Zhang:} Também escalam os atributos para $[-1, 1]$ e utilizam uma ELM com 1000 neurônios ocultos. Eles propõem o DAELM, que usa amostras rotuladas do lote de teste. Os esquemas de treino e teste são os mesmos de Vergara et al., mas o DAELM usa de 20 a 50 amostras rotuladas do lote de teste. A métrica utilizada é a acurácia.
+
+\textbf{Zhao et al.:} Fazem uma seleção por correlação de Pearson, removendo um dos atributos de cada par com $r >$ 0,9, e essa seleção é feita sobre todo o dataset. Como classificadores, são utilizados um SVM com kernel sigmoide, uma LSTM e o ILS, um ensemble de 4 SVMs e 4 LSTMs. O treino é feito no lote $k-1$ com teste no lote $k$, e também com todos os lotes anteriores. A métrica utilizada é a acurácia.
+
+\textbf{Liu, Chu e Tang:} Excluem o Tolueno e trabalham só com 5 gases, escalando os atributos de treino e de teste para $[-1, 1]$. A classificação é feita com SVM multiclasse, com hiperparâmetros escolhidos por validação cruzada de 10 folds, e o método proposto é dividido em dois níveis. No primeiro, são treinados SVMs par a par, combinados por lote, e cada classificador é ponderado pela sua acurácia no lote mais recente ($S_T$). No segundo, cada SVM multiclasse gerado no primeiro nível, um por lote, é ponderado pela sua acurácia no mesmo $S_T$ e combinado em um único classificador que vai até o lote $T$. O treino é feito nos Lotes 1 a $T$, com teste em todos os lotes seguintes. A métrica utilizada é a acurácia por lote, com intervalo de confiança de 95\%.
+
+\textbf{Liu e Tang:} Também excluem o Tolueno e trabalham só com 5 gases. Eles testam alguns modelos, principalmente SVM e MLP, e o método proposto para maximizar a métrica é o DWF, um ensemble de SVMs. O treino é feito nos Lotes 1 a 5 com teste nos Lotes 6 a 10, com variações até o treino nos Lotes 1 a 8 com teste nos Lotes 9 e 10. A métrica utilizada é a acurácia por lote.
+
+\begin{table}[htbp]
+  \caption{Comparação entre os artigos analisados.}
+  \label{tab:artigos}
+  \small
+  \begin{tabular}{p{0.17\linewidth} p{0.05\linewidth} p{0.38\linewidth} p{0.3\linewidth}}
+    \toprule
+    Autores & Ano & Principais resultados obtidos & Método de Avaliação \\
+    \midrule
+    Vergara et al.~\cite{vergara2012chemical} & 2012 &
+      a) ACC: 38,94\% \newline b) ACC: 68,01\% &
+      a) SVM LB \newline b) SVM JD \\
+    \addlinespace
+    Zhang e Zhang~\cite{zhang2015daelm} & 2015 &
+      a) ACC: 91,86\%. \newline b) ACC: 91,82\%. &
+      (a) DAELM LB \newline (b) DAELM JD \\
+    \addlinespace
+    Zhao et al.~\cite{zhao2019sensor} & 2019 &
+      a) ACC: 89,3\% \newline b) ACC: 60,3\% (lote 2) e 40,7\% (lote 10) &
+      a) ensemble ILS, lotes 2-10 \newline b) SVM LB \\
+    \addlinespace
+    Liu, Chu e Tang~\cite{liu2015two} & 2015 &
+      MLP ensemble*: ACC $\approx$ 82\% (mês 18); ACC $\approx$ 58\% (mês 36). \newline
+      2D ensemble*: ACC $\approx$ 92\% (mês 18); ACC $\approx$ 62\% (mês 36). &
+      Treino nos Lotes 1 a $T$ e teste em todos os lotes seguintes, $T = 1 \dots 5$. 5 classes, sem Tolueno \\
+    \addlinespace
+    Liu e Tang~\cite{liu2013dynamic} & 2013 &
+      MLP ensemble**: ACC $\approx$ 80\% (mês 18); ACC $\approx$ 54\% (mês 36). \newline
+      DWF**: ACC $\approx$ 85\% (mês 18); ACC $\approx$ 65\% (mês 36). &
+      Treino nos Lotes 1--5 e teste nos Lotes 6--10. 5 classes, sem Tolueno. \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{2pt}
+  \raggedright\footnotesize
+  *Acurácia lida a partir do gráfico presente no artigo~\cite{liu2015two}.\\
+  **Acurácia lida a partir do gráfico presente no artigo~\cite{liu2013dynamic}.
+\end{table}
+
+Os cinco trabalhos usam o SVM como classificador base ou de comparação, e avaliam o desempenho pela acurácia. Vergara et al.~\cite{vergara2012chemical} e Zhang e Zhang~\cite{zhang2015daelm} usam tanto o treino fixo no lote 1 quanto a JD, enquanto Liu e Tang~\cite{liu2013dynamic} e Liu, Chu e Tang~\cite{liu2015two} fazem o treino nos primeiros lotes e testam com o restante retirando o gás Tolueno. Zhao et al.~\cite{zhao2019sensor} é o único que aplica seleção por correlação, mas usa informações do teste, não podendo ser comparado diretamente com os demais.
+
+%% =====================================================================
+\section{Preparação dos Dados}
+\label{sec:preparacao}
+
+\textbf{Dados ausentes e inconsistências:} A leitura conferiu 13.910 amostras e 128 atributos em todos os lotes, sem valores ausentes. O único problema estrutural encontrado foi a ausência de Tolueno nos Lotes 3, 4 e 5: o pacote caret não treina com uma classe sem amostras, então foi aplicada a função \texttt{droplevels()} nos rótulos de treinamento, e o modelo JD treinado nesses lotes não prevê a classe Tolueno.
+
+\textbf{Normalização escore-z:} Aplica-se o escore-z, com média e desvio-padrão estimados somente no conjunto de treinamento e aplicados ao teste. A normalização é necessária para o MLP, cujo treinamento é sensível à escala, mas não altera as fronteiras do LDA.
+
+\textbf{Seleção de características:} As 8 características de um mesmo sensor são muito relacionadas, no Lote 1 há 556 pares de atributos com $|r| >$ 0,95. Em cada iteração, a matriz de correlação do treino normalizado é calculada e o script remove o atributo de maior correlação média em cada par correlacionado. Restam entre 16 e 47 atributos por iteração (26 no Lote 1). Isso reduz a colinearidade, deixando o LDA mais estável e reduz o número de pesos que o MLP precisa ajustar.
+
+\textbf{Desbalanceamento:} Foi tratado com a métrica F1-M, com a validação cruzada interna estratificada por classe (5-fold interno) e com um teste de \textit{up-sampling} das classes minoritárias apenas no treino, que não trouxe ganho (F1-M de 0,639 contra 0,643 na JD com LDA) e ficou fora do pipeline final.
+
+\textbf{Outliers:} A remoção de outliers pela regra de 1,5 IQR, usada no laboratório da disciplina, foi testada e descartada: com 128 atributos, quase toda amostra tem algum valor extremo, e a regra elimina 27\% do Lote 1 e 69\% do Lote 4. Como mostra a Seção~\ref{sec:analise}, boa parte desses ``outliers'' é o próprio \textit{drift}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.6\linewidth]{figuras/outliers_lote.png}
+  \caption{Outliers por lote.}
+  \Description{Gráfico da porcentagem de amostras com algum atributo fora da regra de 1,5 IQR em cada lote.}
+  \label{fig:outliers}
+\end{figure}
+
+\textbf{Comparação com a literatura:} Nos trabalhos apresentados, todos usam a acurácia como principal métrica. Neste trabalho adotamos também as métricas de F1 Macro e G-mean por conta do desbalanceamento das classes em alguns lotes~\cite{he2009learning}. Também foi comum aos artigos~\cite{liu2015two} e~\cite{liu2013dynamic} retirarem o Tolueno da análise alegando que as amostras desse gás estão ausentes por quase um ano, essa classe a menos facilita o trabalho de classificação e impede uma comparação direta.
+
+Buscamos um k-fold interno (5-fold) no conjunto de treino para definir hiperparâmetros, foi usado também por~\cite{vergara2012chemical} e~\cite{liu2015two}, a diferença foi o valor de k, nos artigos foi usado 10-fold.
+
+%% =====================================================================
+\section{Análise dos Dados}
+\label{sec:analise}
+
+\textbf{Estatísticas descritivas.} A Tabela~\ref{tab:descritivas} compara o atributo $\Delta R$ de dois sensores nos Lotes 1, 5 e 10. A mediana de V1 cai de 73.889 no Lote 1 para 24.284 no Lote 10: o mesmo sensor responde com cerca de um terço da amplitude três anos depois. Já a média de V97 sobe de 4.423 para 7.963 no Lote 5 e volta a 4.302 no Lote 10. O drift não é igual para todos os sensores.
+
+\begin{table}[htbp]
+  \caption{Estatísticas descritivas do atributo $\Delta R$ de dois sensores.}
+  \label{tab:descritivas}
+  \small
+  \begin{tabular}{lcrrrrr}
+    \toprule
+    Atributo & Lote & Média & Mediana & Desvio-padrão & Mínimo & Máximo \\
+    \midrule
+    V1 (sensor 1)   & 1  & 125.598 & 73.889 & 154.508 & $-$518   & 670.687 \\
+                    & 5  & 89.478  & 76.794 & 66.047  & 2.111    & 299.338 \\
+                    & 10 & 44.528  & 24.284 & 57.428  & $-$1.377 & 282.552 \\
+    \midrule
+    V97 (sensor 13) & 1  & 4.423   & 3.870  & 2.698   & 1,8      & 11.961  \\
+                    & 5  & 7.963   & 7.883  & 2.071   & 4.151    & 15.957  \\
+                    & 10 & 4.302   & 3.380  & 3.393   & $-$12,5  & 15.334  \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Deslocamento das distribuições.} Para separar o drift da mudança na composição dos lotes, calculamos, para cada classe e atributo, $|\text{média do lote } k - \text{média do Lote 1}| \,/\, \text{desvio-padrão do Lote 1}$, resumido pela mediana dos 128 atributos (Figura~\ref{fig:deslocamento}, esquerda). Já no Lote 2 as classes se deslocam de 0,46 a 0,94 desvio-padrão, e a maioria passa de 1 desvio-padrão nos Lotes 4 e 5. O Tolueno é o gás mais afetado (2,34 no Lote 6) e a Amônia o mais estável (até 0,86 no lote 9).
+
+\textbf{Relação entre atributos e classes.} Medimos o poder de discriminação de cada atributo em cada lote pelo $\eta^2$, a fração da variância explicada pela classe, que não cresce com o tamanho do lote como a estatística F. O $\eta^2$ mediano \textbf{dentro} de cada lote não diminui com o tempo (0,29 no Lote 1 e 0,34 no Lote 10; Figura~\ref{fig:deslocamento}, direita): os gases continuam separáveis em cada lote. O que se perde é a validade do que foi aprendido: os 10 atributos mais discriminativos do Lote 1 caem de $\eta^2$ mediano 0,72 para 0,38 no Lote 10. O drift desloca e reorganiza as classes, mas não as funde, e por isso o retreinamento funciona.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}{0.49\linewidth}
+    \includegraphics[width=\linewidth]{figuras/deslocamento_medias.png}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}{0.49\linewidth}
+    \includegraphics[width=\linewidth]{figuras/discriminacao_lotes.png}
+  \end{subfigure}
+  \caption{Deslocamento padronizado das médias de cada classe em relação ao Lote 1 (esquerda) e poder de discriminação $\eta^2$ mediano por lote (direita).}
+  \Description{À esquerda, linhas com o deslocamento padronizado da média de cada classe por lote; à direita, linhas com o eta ao quadrado mediano por lote.}
+  \label{fig:deslocamento}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.5\linewidth]{figuras/pca_trajetoria_centroides.png}
+  \caption{Trajetória do centróide de cada classe ao longo dos lotes (os números indicam o lote).}
+  \Description{Projeção PCA ajustada no Lote 1 com a trajetória do centróide de cada classe ao longo dos lotes.}
+  \label{fig:centroides}
+\end{figure}
+
+\textbf{Outliers e correlação.} Pela regra de 1,5 IQR, de 23,7\% a 68,9\% das amostras de cada lote têm algum atributo extremo, e os limites do Lote 1 marcam de 25,5\% a 92,5\% das amostras futuras, sem tendência clara: ``outlier'' nesse caso mistura ruído com regiões legítimas que surgem com o drift.
+
+%% =====================================================================
+\section{Classificação}
+\label{sec:classificacao}
+
+Foram utilizados dois classificadores de famílias distintas, a Análise Discriminante Linear (LDA) e o Perceptron Multicamadas (MLP). Nos dois casos, os dados de entrada já estão padronizados por escore-z e filtrados por correlação.
+
+\subsection{Análise Discriminante Linear (LDA)}
+
+A LDA supõe que as amostras de cada classe seguem uma distribuição normal multivariada e que todas as classes compartilham a mesma matriz de covariância. A partir do treino, são estimadas a proporção de cada classe, a média de cada classe e a covariância comum.
+
+Como esse modelo não possui hiperparâmetros, e seus parâmetros são obtidos em forma fechada. Os principais pressupostos são a normalidade, que o gráfico Q-Q do Lote 1 mostra não ser totalmente atendida por causa das caudas pesadas, e uma matriz de covariância invertível. Justificando a remoção de atributos altamente correlacionados.
+
+\subsection{Perceptron Multicamadas (MLP)}
+
+A MLP tem uma camada oculta com $H$ neurônios de ativação sigmoide e uma camada de saída softmax, com um neurônio por classe. A amostra é atribuída à classe de maior probabilidade. Os pesos e vieses são os parâmetros estimados a partir dos dados.
+
+Os hiperparâmetros são o número de neurônios ocultos (\texttt{size} $\in \{5, 10\}$) e o decay ($\lambda \in \{0{,}01;\ 0{,}1\}$). Eles são escolhidos pela maior acurácia na validação cruzada interna de 5 folds, feita apenas sobre o treino da iteração. A MLP não supõe nenhuma distribuição para os dados, mas precisa de mais amostras e depende dos pesos iniciais, que são fixados pela seed.
+
+\subsection{Comparação}
+
+\begin{table}[htbp]
+  \caption{Comparação de modelos.}
+  \label{tab:modelos}
+  \small
+  \begin{tabular}{p{0.3\linewidth} p{0.3\linewidth} p{0.3\linewidth}}
+    \toprule
+    Critério & LDA & MLP \\
+    \midrule
+    Tipo & Generativo, linear & Discriminativo, não linear \\
+    Representação dos dados & Médias por classe e covariância comum & Pesos da camada oculta \\
+    Parâmetros & 512 & 171 ($H$=5) / 336 ($H$=10) \\
+    Premissa de distribuição & Normal & Nenhuma \\
+    Hiperparâmetros & Nenhum & size, decay \\
+    Flexibilidade & Baixa & Alta \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+A LDA é mais simples e mais rápida, mas fica limitada a fronteiras lineares e depende de premissas que os dados não atendem por completo. A MLP é mais flexível e consegue separar regiões sobrepostas entre os gases, porém com custo de treino bem maior.
+
+%% =====================================================================
+\section{Configuração Experimental}
+\label{sec:configuracao}
+
+Como os lotes do dataset seguem a ordem cronológica de coleta, a avaliação não pode usar a validação cruzada tradicional nem a divisão aleatória dos dados, porque isso misturaria amostras do futuro no treino. Por isso, foi adotado o esquema de forward chaining: o modelo é sempre treinado com lotes anteriores e testado no lote seguinte. O uso de janelas que crescem ou que mantêm só os dados mais recentes é uma das formas de adaptação ao concept drift descritas por Gama et al.~\cite{gama2014survey}. As estratégias também seguem os protocolos de Vergara et al.~\cite{vergara2012chemical}: treino fixo no Lote 1 e treino no lote anterior.
+
+\begin{itemize}
+  \item \textbf{Linha de Base (LB):} o modelo é treinado uma única vez com o Lote 1 e testado nos Lotes 2 a 10, sem retreinamento. Serve para medir a degradação causada pelo drift.
+  \item \textbf{Janela Expandida (JE):} na iteração $k$, o treino reúne todos os Lotes de 1 a $k$. O modelo mantém todo o histórico, e o conjunto de treino cresce a cada iteração.
+  \item \textbf{Janela Deslizante (JD):} na iteração $k$, o treino usa somente o Lote $k$. O modelo descarta os dados antigos e se adapta à distribuição mais recente.
+\end{itemize}
+
+Na primeira iteração, as três estratégias usam o mesmo treino, o Lote 1. A tabela~\ref{tab:amostras} mostra a distribuição das classes em cada lote. Ela vale para o teste das três estratégias e para o treino da JD. A Tabela~\ref{tab:je} mostra o treino acumulado da JE.
+
+\begin{table}[htbp]
+  \caption{Treino acumulado da JE (Lotes 1 a $k$)}
+  \label{tab:je}
+  \small
+  \begin{tabular}{ccccccccc}
+    \toprule
+    $k$ & Teste & Etanol & Etileno & Amônia & Acetaldeído & Acetona & Tolueno & Total \\
+    \midrule
+    1 & 2  & 90   & 98   & 83   & 30   & 70   & 74   & 445   \\
+    2 & 3  & 254  & 432  & 183  & 139  & 602  & 79   & 1689  \\
+    3 & 4  & 619  & 922  & 399  & 379  & 877  & 79   & 3275  \\
+    4 & 5  & 683  & 965  & 411  & 409  & 889  & 79   & 3436  \\
+    5 & 6  & 711  & 1005 & 431  & 455  & 952  & 79   & 3633  \\
+    6 & 7  & 1225 & 1579 & 541  & 484  & 1558 & 546  & 5933  \\
+    7 & 8  & 1874 & 2241 & 901  & 1228 & 2188 & 1114 & 9546  \\
+    8 & 9  & 1904 & 2271 & 941  & 1261 & 2331 & 1132 & 9840  \\
+    9 & 10 & 1965 & 2326 & 1041 & 1336 & 2409 & 1233 & 10310 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Os Lotes 3, 4 e 5 não têm Tolueno, e o Lote 2 tem só 5 amostras dessa classe. Por isso, nas iterações da JD que treinam nesses lotes, o modelo não aprende o Tolueno e erra todas as amostras dele no lote seguinte. Garantias de isolamento de treino e teste:
+\begin{itemize}
+  \item \textbf{Divisão pelo número do lote:} a coluna do lote só define a ordem temporal e não é usada como atributo de entrada;
+  \item \textbf{Ajuste de hiperparâmetros restrito ao treino:} a validação cruzada interna de 5 folds é feita apenas com os dados de treino da iteração;
+  \item \textbf{Rótulos de teste usados só na avaliação:} eles só aparecem no cálculo das métricas, depois da previsão;
+  \item \textbf{Reprodutibilidade:} \texttt{set.seed(4561)} antes de cada treino;
+  \item \textbf{Experimentos complementares como análise retrospectiva:} o pipeline final foi definido antes, e os resultados nos lotes de teste não foram usados para escolhê-lo.
+\end{itemize}
+
+%% =====================================================================
+\section{Resultados}
+\label{sec:resultados}
+
+Evolução temporal das 3 principais métricas avaliadas:
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.65\linewidth]{figuras/comparacao_acuracia.png}
+  \caption{Acurácia por lote com LB, JE e JD.}
+  \Description{Acurácia de LDA e MLP em cada lote de teste para as estratégias LB, JE e JD.}
+  \label{fig:acc}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.65\linewidth]{figuras/comparacao_f1macro.png}
+  \caption{F-1 Macro por lote com LB, JE e JD.}
+  \Description{F1 Macro de LDA e MLP em cada lote de teste para as estratégias LB, JE e JD.}
+  \label{fig:f1}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.65\linewidth]{figuras/comparacao_gmean.png}
+  \caption{G-mean por lote com LB, JE e JD.}
+  \Description{G-mean de LDA e MLP em cada lote de teste para as estratégias LB, JE e JD.}
+  \label{fig:gm}
+\end{figure}
+
+\begin{table}[H]
+  \caption{Métricas de desempenho por modelo e estratégia.}
+  \label{tab:resultados}
+  \small
+  \begin{tabular}{llcccr}
+    \toprule
+    Estratégia & Classificador & ACC & F1-M & GM & Tempo de treino (s) \\
+    \midrule
+    LB & LDA & 0,306 $\pm$ 0,082 & 0,225 $\pm$ 0,063 & 0,007 $\pm$ 0,022 & 0,2 \\
+    LB & MLP & 0,430 $\pm$ 0,140 & 0,287 $\pm$ 0,113 & 0,041 $\pm$ 0,083 & 2,4 \\
+    JE & LDA & 0,700 $\pm$ 0,189 & 0,665 $\pm$ 0,243 & 0,470 $\pm$ 0,403 & 3,5 \\
+    JE & MLP & 0,793 $\pm$ 0,130 & 0,766 $\pm$ 0,164 & 0,737 $\pm$ 0,222 & 496 \\
+    JD & LDA & 0,676 $\pm$ 0,188 & 0,643 $\pm$ 0,212 & 0,501 $\pm$ 0,335 & 1,1 \\
+    JD & MLP & 0,710 $\pm$ 0,206 & 0,657 $\pm$ 0,240 & 0,511 $\pm$ 0,397 & 60 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Na Linha de Base, o desempenho cai logo depois do Lote 2. A acurácia da MLP vai de 65\% no Lote 2 para 19\% no Lote 8, e a do LDA vai de 37\% no Lote 2 para 17\% no Lote 7 [Figura~\ref{fig:acc}]. O G-mean fica igual a 0 em 15 das 18 avaliações da LB: em quase todos os lotes, pelo menos uma classe nunca é acertada. Nos Lotes 8 e 9, por exemplo, a MLP da LB acerta 100\% do Etanol, mas zero de Amônia, Acetaldeído, Acetona e Tolueno. A acurácia ainda fica em torno de 20\% a 35\% só porque o modelo atribui quase tudo a uma única classe.
+
+As duas estratégias com retreinamento recuperam o desempenho e triplicam o F1 Macro médio em relação à LB. A melhor combinação foi a MLP com Janela Expandida (F1-M 0,766), que fica acima de 0,67 em todos os lotes a partir do Lote 3. A Janela Deslizante tem quedas mais fortes:
+\begin{itemize}
+  \item \textbf{Lote 6:} F1-M de 0,59 no LDA e 0,42 na MLP. O treino foi o Lote 5, que não tem Tolueno, então o modelo não conhece essa classe e erra todas as 467 amostras dela.
+  \item \textbf{Lote 9:} o treino foi o Lote 8, com só 294 amostras, e a revocação da Amônia cai para zero.
+  \item \textbf{Lote 10:} é o lote coletado depois de 5 meses com os sensores desligados~\cite{vergara2012chemical}.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.42\linewidth}
+    \includegraphics[width=\linewidth]{figuras/matrizes_confusao_lda.png}
+  \end{subfigure}
+  \hspace{0.04\linewidth}
+  \begin{subfigure}{0.42\linewidth}
+    \includegraphics[width=\linewidth]{figuras/matrizes_confusao_mlp.png}
+  \end{subfigure}
+  \caption{Matriz de confusão LDA (esquerda) e MLP (direita).}
+  \Description{Matrizes de confusão normalizadas por classe real do LDA e da MLP nos Lotes 2 e 10, para LB, JE e JD.}
+  \label{fig:confusao}
+\end{figure}
+
+No Lote 2, as três estratégias ainda usam o mesmo modelo, treinado no Lote 1. Mesmo assim, o Acetaldeído já quase não é reconhecido: 95\% das amostras dele são classificadas como Etanol pela MLP ou como Etileno pelo LDA.
+
+No Lote 10, as classes que mais perdem na Linha de Base são a Acetona (de 74\% para 24\%) e o Tolueno (de 60\% para 12\%). A MLP da LB classifica 55\% de todas as amostras do lote como Etanol. Com isso, 91\% do Acetaldeído e 87\% do Tolueno acabam previstos como Etanol, e o 95\% de revocação do Etanol na Figura~\ref{fig:confusao} é consequência disso, não um bom resultado. Só a Janela Expandida recupera o Tolueno (80\%) e a Acetona (96\%). Na Janela Deslizante, 75\% do Tolueno é confundido com Acetona (MLP).
+
+\subsection{Comparação entre os classificadores}
+
+Os dois classificadores são paramétricos, mas a MLP é bem mais flexível. Na Linha de Base, a vantagem da MLP é pequena (F1-M 0,29 contra 0,23), e os dois degradam da mesma forma: sem retreinamento, a capacidade não linear não compensa o drift.
+
+A diferença aparece na Janela Expandida (0,77 contra 0,67). Quando o treino acumula vários lotes, a mesma classe aparece em posições diferentes do espaço de atributos, porque cada lote deslocou as médias. O LDA representa cada classe por uma única gaussiana com covariância comum, então ele não consegue modelar essa mistura, e isso explica as quedas nos Lotes 8 e 9. A MLP consegue criar fronteiras não lineares que cobrem as várias regiões de uma mesma classe. Na Janela Deslizante, em que o treino tem um único lote, os dois ficam próximos (0,64 contra 0,66).
+
+\subsection{Discussão}
+
+O drift vem do desgaste físico dos sensores de óxido metálico: envelhecimento e contaminação da superfície ao longo dos 36 meses. Isso faz a resposta de cada sensor ao mesmo gás mudar com o tempo. Na Seção~\ref{sec:analise}, isso aparece como deslocamento das médias das classes, que chega a 2,34 desvios padrão para o Tolueno no Lote 6 [Figura~\ref{fig:deslocamento}; esquerda]. O Lote 10, coletado depois de 5 meses com os sensores desligados, é o caso mais forte.
+
+O ponto principal é que as classes continuam separáveis dentro de cada lote: o eta$^2$ mediano é de 0,29 no Lote 1 e de 0,34 no Lote 10. O que muda é a posição das classes. Os 10 atributos mais discriminantes do Lote 1 caem de um eta$^2$ de 0,72 para 0,38 no Lote 10 [Figura~\ref{fig:deslocamento}, direita]. Ou seja, um modelo fixo aprende fronteiras que deixam de corresponder aos dados. Por isso a Linha de Base falha e qualquer retreinamento recupera o desempenho. Cada janela contém o drift de um jeito:
+\begin{itemize}
+  \item \textbf{JD:} acompanha a distribuição mais recente e descarta o passado. Funciona bem quando o lote de treino é grande e tem todas as classes. Fica vulnerável a lotes pequenos (Lotes 4, 5 e 8) e a classes ausentes (Tolueno nos Lotes 3 a 5).
+  \item \textbf{JE:} mantém exemplos de todos os estados anteriores dos sensores. Isso a torna mais estável e garante que nenhuma classe seja esquecida, mas custa mais tempo de treino e exige um modelo flexível.
+\end{itemize}
+
+\subsection{Experimentos complementares: o que não deu certo}
+
+\begin{table}[htbp]
+  \caption{F1 Macro médio do LDA para cada variação.}
+  \label{tab:complementares}
+  \small
+  \begin{tabular}{lccc}
+    \toprule
+    Configuração & LB & JE & JD \\
+    \midrule
+    Escore-z + correlação 0,95    & 0,225 & 0,665 & 0,643 \\
+    Up-sampling                   & 0,234 & 0,661 & 0,639 \\
+    PCA (95\% da variância)       & 0,223 & 0,623 & 0,615 \\
+    Remoção de outliers (1,5 IQR) & 0,179 & 0,610 & 0,515 \\
+    Sem seleção por correlação    & 0,217 & 0,770 & 0,644 \\
+    Corte de correlação 0,99      & 0,136 & 0,753 & 0,662 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Remoção de outliers:} foi a pior variação. Na JD, o F1-M caiu de 0,643 para 0,515, porque o critério descarta em média 37\% do treino, chegando a 69\% em um lote. Sob drift, boa parte desses ``outliers'' são amostras legítimas que já mostram a nova distribuição.
+
+\textbf{PCA:} piorou a JE (0,623 contra 0,665). A PCA mantém as direções de maior variância (de 5 a 13 componentes), e não as de maior separação entre as classes.
+
+\textbf{Up-sampling:} não teve efeito. O problema é o deslocamento da distribuição, e não a falta de amostras das classes minoritárias.
+
+\textbf{Seleção por correlação:} sem ela, ou com o corte de 0,99, a JE melhorou (0,770 e 0,753), mas a LB piorou (0,136 com o corte de 0,99). Manter mais atributos ajuda quando o treino tem vários lotes e atrapalha quando tem um só.
+
+\textbf{Normalização mín.--máx:} em $[-1, 1]$ (usada nos artigos da Seção~\ref{sec:referencial}): não mudou o LDA e piorou a MLP. Na JE, o F1-M caiu de 0,766 para 0,739.
+
+%% =====================================================================
+\section{Conclusão}
+\label{sec:conclusao}
+
+\textbf{Evidências de concept drift.} O drift da base é forte e diferente para cada gás. As médias das classes se deslocam mais de um desvio padrão em poucos lotes. Os atributos mais discriminantes do Lote 1 perdem boa parte do poder de separação: o eta$^2$ cai de 0,72 para 0,38 no Lote 10. Um modelo nunca retreinado chega a um F1 Macro de 0,12. Mesmo assim, as classes continuam separáveis dentro de cada lote. Por isso, o problema é a mudança de posição das classes, e não a perda de informação dos sensores.
+
+\textbf{Janela Expandida x Janela Deslizante.} As duas estratégias com retreinamento praticamente triplicam o F1 Macro da Linha de Base. A Janela Expandida foi a melhor com os dois classificadores, chegando a 0,766 com a MLP, mas com um tempo de treino cerca de 8 vezes maior que o da Janela Deslizante. A Janela Deslizante é a mais barata e acompanha melhor a distribuição recente. Em compensação, sofre com lotes pequenos e com classes ausentes, como o Tolueno nos Lotes 3 a 5.
+
+\textbf{Classificadores e literatura.} O LDA tem desempenho parecido nas duas janelas. A MLP se beneficia do histórico longo, porque consegue representar classes espalhadas em várias regiões do espaço de atributos. Na Linha de Base e na Janela Deslizante, as acurácias ficaram próximas das do SVM de Vergara et al.~\cite{vergara2012chemical}. Com a Janela Expandida, a MLP chegou perto do ensemble desses autores (79,3\% contra cerca de 80\%), sem usar nenhuma amostra do lote de teste. Os métodos de adaptação de domínio~\cite{zhang2015daelm}, que usam amostras rotuladas do lote alvo, ficaram acima.
+
+\textbf{Limitações:} Foi usada uma única semente, o corte de correlação é fixo (0,95), na validação interna, os folds são sorteados e misturam lotes antigos e recentes da JE, o pré-processamento é ajustado antes da divisão em folds.
+
+\textbf{Trabalhos futuros:}
+1. escolher o corte de correlação e o tamanho da janela por validação temporal interna;
+2. usar ensembles que ponderam modelos de lotes diferentes~\cite{vergara2012chemical,liu2015two};
+3. aplicar adaptação de domínio com amostras do lote atual~\cite{zhang2015daelm};
+4. detectar o drift automaticamente para retreinar só quando necessário~\cite{gama2014survey}.
+
+%% =====================================================================
+\section*{Declaração do Uso de Inteligência Artificial}
+
+Declaramos que ferramentas de Inteligência Artificial não foram utilizadas para redigir explicações, fundamentação teórica ou análises de resultados neste trabalho, sendo todo o conteúdo baseado exclusivamente nas referências bibliográficas citadas. O uso de IA restringiu-se ao auxílio na depuração de código R, ajustes ortográficos, adequação do relatório para LaTeX, e todo o texto final foi revisado e validado pelo autor.
+
+%% =====================================================================
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{referencias}
+
+\end{document}

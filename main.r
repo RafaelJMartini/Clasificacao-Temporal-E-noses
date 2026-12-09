@@ -335,10 +335,18 @@ projecao = as.data.frame(predict(pca, dados[, atributosVariaveis])[, 1:2])
 projecao$Lote   = factor(dados$Lote)
 projecao$Classe = dados$Classe
 
+# Algumas amostras do Lote 2 ficam muito longe da nuvem (PC1 perto de 2000) e
+# deixam o restante espremido num canto. O zoom usa os quantis de 0,5% e 99,5%
+# de cada componente; coord_cartesian só corta a área visível, sem remover
+# nenhuma amostra dos dados
+limitesPC1 = quantile(projecao$PC1, c(0.005, 0.995))
+limitesPC2 = quantile(projecao$PC2, c(0.005, 0.995))
+
 # ---- Todos os lotes no espaço do Lote 1 ----
 ggplot(projecao, aes(x = PC1, y = PC2, color = Lote)) +
   geom_point(size = 0.6, alpha = 0.5) +
   scale_color_brewer(palette = "Paired") +
+  coord_cartesian(xlim = limitesPC1, ylim = limitesPC2) +
   ggtitle("PCA ajustada no Lote 1 com todos os lotes projetados")
 ggsave("figuras/pca_lotes.png", width = 8, height = 6)
 
@@ -346,12 +354,15 @@ ggsave("figuras/pca_lotes.png", width = 8, height = 6)
 ggplot(projecao, aes(x = PC1, y = PC2, color = Classe)) +
   geom_point(size = 0.4, alpha = 0.6) +
   facet_wrap(~ Lote, nrow = 2) +
+  coord_cartesian(xlim = limitesPC1, ylim = limitesPC2) +
   ggtitle("Projeção PCA (Lote 1) separada por lote")
 ggsave("figuras/pca_classes_por_lote.png", width = 12, height = 5.5)
 
 # ---- Trajetória dos centróides de cada classe ----
+# A mediana é usada no lugar da média para que as poucas amostras extremas do
+# Lote 2 não puxem o centróide
 centroides = aggregate(cbind(PC1, PC2) ~ Lote + Classe, data = projecao,
-                       FUN = mean)
+                       FUN = median)
 
 ggplot(centroides, aes(x = PC1, y = PC2, color = Classe)) +
   geom_path(arrow = arrow(length = unit(0.15, "cm"))) +
@@ -360,7 +371,8 @@ ggplot(centroides, aes(x = PC1, y = PC2, color = Classe)) +
   ggtitle("Trajetória dos centróides das classes ao longo dos lotes")
 ggsave("figuras/pca_trajetoria_centroides.png", width = 8, height = 6)
 
-rm(dadosLote1, atributosVariaveis, pca, projecao, centroides)
+rm(dadosLote1, atributosVariaveis, pca, projecao, centroides, limitesPC1,
+   limitesPC2)
 
 ################################################################################
 # 2.7 PODER DE DISCRIMINAÇÃO DOS ATRIBUTOS AO LONGO DO TEMPO
