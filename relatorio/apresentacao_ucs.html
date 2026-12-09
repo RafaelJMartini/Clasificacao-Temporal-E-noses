@@ -76,7 +76,7 @@
 <!-- 3 · CLASSIFICADORES -->
 <section class="slide">
   <div class="marca"><img src="logos/logo_ucs_cor.png" alt="UCS"></div><div class="rodape"><span>Classificação Temporal e Mitigação de Concept Drift em Sensores de Gás</span></div>
-  <div class="kicker">1 · Arquitetura e escolhas do grupo</div>
+  <div class="kicker">1 · Arquitetura e escolhas do projeto</div>
   <h2>Classificadores de famílias distintas</h2>
   <div class="grid" style="grid-template-columns:1fr 1fr;">
     <div class="card">
@@ -98,12 +98,16 @@
       </ul>
     </div>
   </div>
+  <div class="card" style="margin-top:40px;">
+    <h3>Por que essa combinação</h3>
+    <p>O LDA é a referência linear, simples e rápida. A Janela Expandida acumula até 10.310 amostras de treino e, como cada lote desloca as médias, uma mesma classe passa a ocupar várias regiões do espaço de atributos: por isso o segundo modelo é não linear. Os cinco trabalhos revisados usam SVM; a MLP aparece neles apenas como comparação.</p>
+  </div>
 </section>
 
 <!-- 4 · PREPARAÇÃO -->
 <section class="slide">
   <div class="marca"><img src="logos/logo_ucs_cor.png" alt="UCS"></div><div class="rodape"><span>Classificação Temporal e Mitigação de Concept Drift em Sensores de Gás</span></div>
-  <div class="kicker">1 · Arquitetura e escolhas do grupo</div>
+  <div class="kicker">1 · Arquitetura e escolhas do projeto</div>
   <h2>Preparação dos dados estimada no treinamento</h2>
   <div class="grid" style="grid-template-columns:1fr 1fr;">
     <div class="card">
@@ -126,7 +130,7 @@
 <!-- 5 · JANELAS -->
 <section class="slide">
   <div class="marca"><img src="logos/logo_ucs_cor.png" alt="UCS"></div><div class="rodape"><span>Classificação Temporal e Mitigação de Concept Drift em Sensores de Gás</span></div>
-  <div class="kicker">1 · Arquitetura e escolhas do grupo</div>
+  <div class="kicker">1 · Arquitetura e escolhas do projeto</div>
   <h2>Ajuste de hiperparâmetros sem vazamento de dados</h2>
   <style>
     .lotes { display:grid; grid-template-columns: 300px repeat(10, 62px) 1fr; gap: 10px; align-items:center; margin-bottom:18px; }
@@ -142,14 +146,14 @@
   <p class="nota" style="margin:6px 0 40px;">■ <span style="color:var(--navy)">Treinamento</span> &nbsp; <span style="color:var(--red)">■ Teste (exemplo: Lote 6)</span> &nbsp; <span style="color:#b8b2aa">■ Não utilizado</span></p>
   <div class="grid" style="grid-template-columns:1fr 1fr;">
     <div class="card"><h3>Pré-processamento</h3><p>Parâmetros estimados apenas com o treinamento da iteração e somente aplicados ao lote de teste. Vale para escore-z, seleção por correlação, PCA e limites de outlier.</p></div>
-    <div class="card"><h3>Hiperparâmetros</h3><p>Validação cruzada interna de 5 folds, restrita ao treinamento da iteração. Não há holdout aleatório nem validação cruzada global.</p></div>
+    <div class="card"><h3>Hiperparâmetros</h3><p>Validação cruzada interna de 5 folds (a literatura usa 10), restrita ao treinamento da iteração. Na Janela Deslizante, o Lote 4 tem só 12 amostras de Amônia e 12 de Acetona: com 10 folds, sobraria cerca de 1 por fold.</p></div>
   </div>
 </section>
 
 <!-- 6 · EVIDÊNCIA DO DRIFT -->
 <section class="slide">
   <div class="marca"><img src="logos/logo_ucs_cor.png" alt="UCS"></div><div class="rodape"><span>Classificação Temporal e Mitigação de Concept Drift em Sensores de Gás</span></div>
-  <div class="kicker">1 · Arquitetura e escolhas do grupo</div>
+  <div class="kicker">1 · Arquitetura e escolhas do projeto</div>
   <h2>Evidência estatística do drift entre lotes</h2>
   <div class="grid" style="grid-template-columns:1.45fr 1fr;align-items:start;">
     <div class="figura"><img src="../figuras/deslocamento_medias.png" alt="Deslocamento das médias de cada classe em relação ao Lote 1"></div>
@@ -235,13 +239,43 @@
   </div>
 </section>
 
-<!-- 10 · REVOCAÇÃO -->
+<!-- 10 · MATRIZES DE CONFUSÃO -->
 <section class="slide">
   <div class="marca"><img src="logos/logo_ucs_cor.png" alt="UCS"></div><div class="rodape"><span>Classificação Temporal e Mitigação de Concept Drift em Sensores de Gás</span></div>
   <div class="kicker">3 · Análise dos resultados</div>
-  <h2>Degradação da taxa de acerto por substância (MLP)</h2>
-  <table>
-    <tr><th>Revocação (% da classe real)</th><th class="n">Lote 2</th><th class="n">Lote 10 · Base</th><th class="n">Lote 10 · Expandida</th><th class="n">Lote 10 · Deslizante</th></tr>
+  <h2>Matrizes de confusão: Lote 2 × Lote 10 (MLP)</h2>
+  <style>
+    .mats { display:flex; gap:34px; align-items:flex-start; }
+    .mc .mct { font-weight:700; font-size:24px; color:var(--navy); }
+    .mc .mcs { font-size:18px; color:#6b6b6a; margin-bottom:10px; }
+    .mcg { display:grid; gap:3px; }
+    .mcg span { height:52px; display:flex; align-items:center; justify-content:center; font-size:21px; }
+    .mcg .mch { height:30px; font-size:17px; font-weight:700; color:var(--navy); }
+    .mcg .mcr { justify-content:flex-end; padding-right:12px; font-size:19px; color:var(--navy); font-weight:600; }
+    .mcg .mcc { border-radius:4px; border:1px solid #e3e6ee; }
+    .mcg .diag { outline:3px solid var(--navy); outline-offset:-3px; font-weight:700; }
+  </style>
+  <div class="mats">
+    <div class="mc"><div class="mct">Lote 2</div><div class="mcs">mesmo modelo nas 3 estratégias</div><div class="mcg" style="grid-template-columns:150px repeat(6, 56px);"><span class="mch"></span><span class="mch">Etn</span><span class="mch">Etl</span><span class="mch">Amô</span><span class="mch">Acd</span><span class="mch">Act</span><span class="mch">Tol</span><span class="mcr">Etanol</span><span class="mcc diag" style="background:rgba(0,79,225,0.57);color:#fff;">57</span><span class="mcc" style="background:rgba(0,79,225,0.04);color:var(--text);">4</span><span class="mcc" style="background:rgba(0,79,225,0.01);color:var(--text);">1</span><span class="mcc" style="background:rgba(0,79,225,0.37);color:var(--text);">37</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.02);color:var(--text);">2</span><span class="mcr">Etileno</span><span class="mcc" style="background:rgba(0,79,225,0.05);color:var(--text);">5</span><span class="mcc diag" style="background:rgba(0,79,225,0.94);color:#fff;">94</span><span class="mcc" style="background:rgba(0,79,225,0.01);color:var(--text);">1</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcr">Amônia</span><span class="mcc" style="background:rgba(0,79,225,0.98);color:#fff;">98</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc diag" style="background:rgba(0,79,225,0.02);color:var(--text);">2</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcr">Acetaldeído</span><span class="mcc" style="background:rgba(0,79,225,0.95);color:#fff;">95</span><span class="mcc" style="background:rgba(0,79,225,0.01);color:var(--text);">1</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc diag" style="background:rgba(0,79,225,0.03);color:var(--text);">3</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.01);color:var(--text);">1</span><span class="mcr">Acetona</span><span class="mcc" style="background:rgba(0,79,225,0.12);color:var(--text);">12</span><span class="mcc" style="background:rgba(0,79,225,0.03);color:var(--text);">3</span><span class="mcc" style="background:rgba(0,79,225,0.10);color:var(--text);">10</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc diag" style="background:rgba(0,79,225,0.74);color:#fff;">74</span><span class="mcc" style="background:rgba(0,79,225,0.01);color:var(--text);">1</span><span class="mcr">Tolueno</span><span class="mcc" style="background:rgba(0,79,225,0.20);color:var(--text);">20</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.20);color:var(--text);">20</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc diag" style="background:rgba(0,79,225,0.60);color:#fff;">60</span></div></div>
+    <div class="mc"><div class="mct">Lote 10 · Base</div><div class="mcs">sem retreinamento</div><div class="mcg" style="grid-template-columns:repeat(6, 56px);"><span class="mch">Etn</span><span class="mch">Etl</span><span class="mch">Amô</span><span class="mch">Acd</span><span class="mch">Act</span><span class="mch">Tol</span><span class="mcc diag" style="background:rgba(0,79,225,0.95);color:#fff;">95</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.05);color:var(--text);">5</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.21);color:var(--text);">21</span><span class="mcc diag" style="background:rgba(0,79,225,0.49);color:var(--text);">49</span><span class="mcc" style="background:rgba(0,79,225,0.25);color:var(--text);">25</span><span class="mcc" style="background:rgba(0,79,225,0.02);color:var(--text);">2</span><span class="mcc" style="background:rgba(0,79,225,0.01);color:var(--text);">1</span><span class="mcc" style="background:rgba(0,79,225,0.01);color:var(--text);">1</span><span class="mcc" style="background:rgba(0,79,225,0.15);color:var(--text);">15</span><span class="mcc" style="background:rgba(0,79,225,0.08);color:var(--text);">8</span><span class="mcc diag" style="background:rgba(0,79,225,0.76);color:#fff;">76</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.91);color:#fff;">91</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.08);color:var(--text);">8</span><span class="mcc diag" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.19);color:var(--text);">19</span><span class="mcc" style="background:rgba(0,79,225,0.22);color:var(--text);">22</span><span class="mcc" style="background:rgba(0,79,225,0.15);color:var(--text);">15</span><span class="mcc" style="background:rgba(0,79,225,0.05);color:var(--text);">5</span><span class="mcc diag" style="background:rgba(0,79,225,0.24);color:var(--text);">24</span><span class="mcc" style="background:rgba(0,79,225,0.14);color:var(--text);">14</span><span class="mcc" style="background:rgba(0,79,225,0.87);color:#fff;">87</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.01);color:var(--text);">1</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc diag" style="background:rgba(0,79,225,0.12);color:var(--text);">12</span></div></div>
+    <div class="mc"><div class="mct">Lote 10 · Expandida</div><div class="mcs">treino: Lotes 1 a 9</div><div class="mcg" style="grid-template-columns:repeat(6, 56px);"><span class="mch">Etn</span><span class="mch">Etl</span><span class="mch">Amô</span><span class="mch">Acd</span><span class="mch">Act</span><span class="mch">Tol</span><span class="mcc diag" style="background:rgba(0,79,225,0.78);color:#fff;">78</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.01);color:var(--text);">1</span><span class="mcc" style="background:rgba(0,79,225,0.12);color:var(--text);">12</span><span class="mcc" style="background:rgba(0,79,225,0.10);color:var(--text);">10</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc diag" style="background:rgba(0,79,225,0.85);color:#fff;">85</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.13);color:var(--text);">13</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.04);color:var(--text);">4</span><span class="mcc" style="background:rgba(0,79,225,0.03);color:var(--text);">3</span><span class="mcc diag" style="background:rgba(0,79,225,0.83);color:#fff;">83</span><span class="mcc" style="background:rgba(0,79,225,0.01);color:var(--text);">1</span><span class="mcc" style="background:rgba(0,79,225,0.08);color:var(--text);">8</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.12);color:var(--text);">12</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc diag" style="background:rgba(0,79,225,0.32);color:var(--text);">32</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.55);color:#fff;">55</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc diag" style="background:rgba(0,79,225,0.96);color:#fff;">96</span><span class="mcc" style="background:rgba(0,79,225,0.03);color:var(--text);">3</span><span class="mcc" style="background:rgba(0,79,225,0.01);color:var(--text);">1</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.02);color:var(--text);">2</span><span class="mcc" style="background:rgba(0,79,225,0.17);color:var(--text);">17</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc diag" style="background:rgba(0,79,225,0.80);color:#fff;">80</span></div></div>
+    <div class="mc"><div class="mct">Lote 10 · Deslizante</div><div class="mcs">treino: Lote 9</div><div class="mcg" style="grid-template-columns:repeat(6, 56px);"><span class="mch">Etn</span><span class="mch">Etl</span><span class="mch">Amô</span><span class="mch">Acd</span><span class="mch">Act</span><span class="mch">Tol</span><span class="mcc diag" style="background:rgba(0,79,225,0.31);color:var(--text);">31</span><span class="mcc" style="background:rgba(0,79,225,0.01);color:var(--text);">1</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.36);color:var(--text);">36</span><span class="mcc" style="background:rgba(0,79,225,0.20);color:var(--text);">20</span><span class="mcc" style="background:rgba(0,79,225,0.12);color:var(--text);">12</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc diag" style="background:rgba(0,79,225,0.82);color:#fff;">82</span><span class="mcc" style="background:rgba(0,79,225,0.01);color:var(--text);">1</span><span class="mcc" style="background:rgba(0,79,225,0.15);color:var(--text);">15</span><span class="mcc" style="background:rgba(0,79,225,0.01);color:var(--text);">1</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.02);color:var(--text);">2</span><span class="mcc" style="background:rgba(0,79,225,0.20);color:var(--text);">20</span><span class="mcc diag" style="background:rgba(0,79,225,0.66);color:#fff;">66</span><span class="mcc" style="background:rgba(0,79,225,0.09);color:var(--text);">9</span><span class="mcc" style="background:rgba(0,79,225,0.01);color:var(--text);">1</span><span class="mcc" style="background:rgba(0,79,225,0.02);color:var(--text);">2</span><span class="mcc" style="background:rgba(0,79,225,0.12);color:var(--text);">12</span><span class="mcc" style="background:rgba(0,79,225,0.15);color:var(--text);">15</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc diag" style="background:rgba(0,79,225,0.18);color:var(--text);">18</span><span class="mcc" style="background:rgba(0,79,225,0.36);color:var(--text);">36</span><span class="mcc" style="background:rgba(0,79,225,0.18);color:var(--text);">18</span><span class="mcc" style="background:rgba(0,79,225,0.06);color:var(--text);">6</span><span class="mcc" style="background:rgba(0,79,225,0.01);color:var(--text);">1</span><span class="mcc" style="background:rgba(0,79,225,0.07);color:var(--text);">7</span><span class="mcc" style="background:rgba(0,79,225,0.47);color:var(--text);">47</span><span class="mcc diag" style="background:rgba(0,79,225,0.37);color:var(--text);">37</span><span class="mcc" style="background:rgba(0,79,225,0.02);color:var(--text);">2</span><span class="mcc" style="background:rgba(0,79,225,0.02);color:var(--text);">2</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.00);color:var(--text);">0</span><span class="mcc" style="background:rgba(0,79,225,0.10);color:var(--text);">10</span><span class="mcc" style="background:rgba(0,79,225,0.75);color:#fff;">75</span><span class="mcc diag" style="background:rgba(0,79,225,0.14);color:var(--text);">14</span></div></div>
+  </div>
+  <p class="nota" style="margin-top:22px;">Linha = classe real; coluna = classe predita; valores em % da classe real (cada linha soma 100). Diagonal (contorno) = taxa de acerto. Etn Etanol · Etl Etileno · Amô Amônia · Acd Acetaldeído · Act Acetona · Tol Tolueno.</p>
+  <p style="margin-top:14px;">No Lote 2, o modelo do Lote 1 já leva 98% da Amônia e 95% do Acetaldeído para Etanol. No Lote 10 sem retreino, 91% do Acetaldeído e 87% do Tolueno viram Etanol; a Janela Expandida recupera a diagonal, e a Deslizante confunde Acetaldeído, Acetona e Tolueno.</p>
+</section>
+
+<!-- 11 · SUBSTÂNCIAS E PARES -->
+<section class="slide">
+  <div class="marca"><img src="logos/logo_ucs_cor.png" alt="UCS"></div><div class="rodape"><span>Classificação Temporal e Mitigação de Concept Drift em Sensores de Gás</span></div>
+  <div class="kicker">3 · Análise dos resultados</div>
+  <h2>Substâncias mais degradadas e pares mais confundidos</h2>
+  <style> .t2 table { font-size:21px; } .t2 th, .t2 td { padding:11px 14px; } </style>
+  <div class="grid t2" style="grid-template-columns:1.1fr 1fr;align-items:start;">
+    <div>
+      <h3>Revocação da MLP (%)</h3>
+      <table>
+    <tr><th>Classe</th><th class="n">Lote 2</th><th class="n">L10 · Base</th><th class="n">L10 · Exp.</th><th class="n">L10 · Desl.</th></tr>
     <tr><td>Etanol</td><td class="n">57</td><td class="n">95</td><td class="n">78</td><td class="n">31</td></tr>
     <tr><td>Etileno</td><td class="n">94</td><td class="n">49</td><td class="n">85</td><td class="n">82</td></tr>
     <tr><td>Amônia</td><td class="n">2</td><td class="n">76</td><td class="n">83</td><td class="n">66</td></tr>
@@ -249,19 +283,11 @@
     <tr class="perda"><td>Acetona</td><td class="n">74</td><td class="n">24</td><td class="n">96</td><td class="n">37</td></tr>
     <tr class="perda"><td>Tolueno</td><td class="n">60</td><td class="n">12</td><td class="n">80</td><td class="n">14</td></tr>
   </table>
-  <p style="margin-top:34px;">No Lote 2, as três estratégias compartilham o modelo treinado no Lote 1, que já não reconhece Amônia nem Acetaldeído (quase tudo vira Etanol). Acetona e Tolueno apresentam as maiores perdas; apenas a Janela Expandida os recupera no Lote 10. Os 95% do Etanol na Linha de Base refletem a atribuição de 55% de todas as amostras a essa classe.</p>
-</section>
-
-<!-- 11 · CONFUSÕES -->
-<section class="slide">
-  <div class="marca"><img src="logos/logo_ucs_cor.png" alt="UCS"></div><div class="rodape"><span>Classificação Temporal e Mitigação de Concept Drift em Sensores de Gás</span></div>
-  <div class="kicker">3 · Análise dos resultados</div>
-  <h2>Pares de gases mais confundidos no Lote 10</h2>
-  <div class="grid" style="grid-template-columns:600px 1fr;align-items:start;">
-    <div class="figura" style="height:780px;overflow:hidden;"><img src="../figuras/matrizes_confusao_mlp.png" alt="Matrizes de confusão da MLP nos Lotes 2 e 10" style="height:748px;width:auto;margin:0 auto;"></div>
+    </div>
     <div>
+      <h3>Maiores confusões no Lote 10</h3>
       <table>
-        <tr><th>Classe real</th><th>Predita como</th><th class="n">%</th><th>Modelo · estratégia</th></tr>
+        <tr><th>Classe real</th><th>Predita como</th><th class="n">%</th><th>Modelo</th></tr>
         <tr><td>Acetaldeído</td><td>Etanol</td><td class="n">91</td><td>MLP · Base</td></tr>
         <tr><td>Tolueno</td><td>Etanol</td><td class="n">87</td><td>MLP · Base</td></tr>
         <tr><td>Tolueno</td><td>Acetona</td><td class="n">75</td><td>MLP · Deslizante</td></tr>
@@ -269,9 +295,9 @@
         <tr><td>Etanol</td><td>Acetaldeído</td><td class="n">67</td><td>LDA · Deslizante</td></tr>
         <tr><td>Acetaldeído</td><td>Tolueno</td><td class="n">55</td><td>MLP · Expandida</td></tr>
       </table>
-      <p style="margin-top:28px;">As confusões concentram-se entre Etanol, Acetaldeído, Tolueno e Acetona. No Lote 2, o modelo do Lote 1 já classificava 95% do Acetaldeído como Etanol (MLP) ou como Etileno (LDA), reflexo das apenas 30 amostras dessa classe no Lote 1.</p>
     </div>
   </div>
+  <p style="margin-top:30px;">Acetona e Tolueno têm as maiores perdas, e só a Janela Expandida os recupera no Lote 10. Os 95% do Etanol na Linha de Base vêm de 55% de todas as amostras serem previstas como Etanol. As confusões se concentram entre Etanol, Acetaldeído, Tolueno e Acetona.</p>
 </section>
 
 <!-- 12 · O QUE NÃO DEU CERTO -->
